@@ -1,11 +1,9 @@
-import 'package:jarvis_ai/ai/memory/local_memory_store.dart';
 import 'package:jarvis_ai/ai/models/ai_models.dart';
 import 'package:jarvis_ai/features/settings/domain/app_settings.dart';
 
 /// Offline parser for clear local commands. Free-form chat goes to AiProvider.
 class LocalIntentParser {
-  const LocalIntentParser({LocalMemoryStore? memory}) : _memory = memory;
-  final LocalMemoryStore? _memory;
+  const LocalIntentParser();
 
   static final RegExp _wakePrefix =
       RegExp(r'^\s*jarvis\b[\s,:!.]*', caseSensitive: false);
