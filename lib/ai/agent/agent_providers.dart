@@ -40,7 +40,6 @@ final agentProvider = Provider<JarvisAgent>((ref) {
       OpenSystemSettingsTool(bridge),
       OpenApplicationSettingsTool(bridge),
       RememberNoteTool(memory),
-      ForgetAllMemoriesTool(memory),
     ]),
     permissions: const NoPermissionsGate(),
     aiProvider: OllamaAiProvider(memory: memory),
