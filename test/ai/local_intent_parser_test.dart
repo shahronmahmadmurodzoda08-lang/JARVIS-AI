@@ -38,9 +38,8 @@ void main() {
     expect(call?.args['text'], 'номи лоиҳа sado ai аст');
   });
 
-  test('explicit forget-all request is parsed', () {
-    final call = parser.parse('JARVIS, ҳамаи хотираро пок кун');
-    expect(call?.name, 'forgetAllMemories');
+  test('destructive forget-all request is not executed without confirmation', () {
+    expect(parser.parse('JARVIS, ҳамаи хотираро пок кун'), isNull);
   });
 
   test('a question is conversation, not an action', () {
