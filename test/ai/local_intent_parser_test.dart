@@ -32,6 +32,16 @@ void main() {
     expect(call?.args['delta'], -0.1);
   });
 
+  test('explicit remember request is parsed', () {
+    final call = parser.parse('JARVIS, дар хотир дор номи лоиҳа SADO AI аст');
+    expect(call?.name, 'rememberNote');
+    expect(call?.args['text'], 'номи лоиҳа sado ai аст');
+  });
+
+  test('destructive forget-all request is not executed without confirmation', () {
+    expect(parser.parse('JARVIS, ҳамаи хотираро пок кун'), isNull);
+  });
+
   test('a question is conversation, not an action', () {
     expect(parser.parse('WhatsApp чист?'), isNull);
     expect(parser.parse('theme чист?'), isNull);

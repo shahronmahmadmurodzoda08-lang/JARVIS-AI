@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarvis_ai/ai/agent/agent_providers.dart';
+import 'package:jarvis_ai/ai/provider/ai_provider.dart';
 import 'package:jarvis_ai/ai/intent/local_intent_parser.dart';
 import 'package:jarvis_ai/android_tools/platform_bridge.dart';
 import 'package:jarvis_ai/core/constants/app_strings.dart';
@@ -64,7 +65,10 @@ void main() {
   group('JarvisAgent with Android tools', () {
     ProviderContainer containerWith(PlatformBridge bridge) {
       final container = ProviderContainer(
-        overrides: [platformBridgeProvider.overrideWithValue(bridge)],
+        overrides: [
+          platformBridgeProvider.overrideWithValue(bridge),
+          aiProviderProvider.overrideWithValue(const OfflineAiProvider()),
+        ],
       );
       addTearDown(container.dispose);
       return container;
