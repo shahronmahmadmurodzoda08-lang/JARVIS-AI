@@ -26,7 +26,7 @@ final agentProvider = Provider<JarvisAgent>((ref) {
 
   return JarvisAgent(
     safetyFilter: const KeywordSafetyFilter(),
-    parser: LocalIntentParser(memory: memory),
+    parser: const LocalIntentParser(),
     tools: ToolRegistry([
       ChangeThemeTool(settings),
       ChangeVoiceTool(settings),
