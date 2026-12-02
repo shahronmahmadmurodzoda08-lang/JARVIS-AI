@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jarvis_ai/ai/agent/agent_providers.dart';
+import 'package:jarvis_ai/ai/provider/ai_provider.dart';
 import 'package:jarvis_ai/features/settings/application/settings_controller.dart';
 import 'package:jarvis_ai/features/settings/domain/app_settings.dart';
 
 void main() {
   test('voice command changes the real settings', () async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        aiProviderProvider.overrideWithValue(const OfflineAiProvider()),
+      ],
+    );
     addTearDown(container.dispose);
 
     final reply = await container
