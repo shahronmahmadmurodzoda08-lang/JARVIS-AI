@@ -39,11 +39,6 @@ class LocalIntentParser {
         RegExp(r'^(запомни|дар хотир дор|ёд гир)\s*'), '').trim();
       if (note.isNotEmpty) return ToolCall('rememberNote', {'text': note});
     }
-    if (_hasAny(text, ['ҳамаашро фаромӯш кун', 'ҳамаи хотираро пок кун',
-      'forget all memories', 'clear all memories'])) {
-      return const ToolCall('forgetAllMemories');
-    }
-
     return _theme(text) ?? _language(text) ?? _speed(text) ?? _voice(text) ??
         _volume(text) ?? _battery(text) ?? _network(text) ??
         _settingsScreen(text) ?? _deviceInfo(text);
