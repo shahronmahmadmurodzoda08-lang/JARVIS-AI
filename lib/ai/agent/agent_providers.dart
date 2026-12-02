@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jarvis_ai/ai/agent/jarvis_agent.dart';
 import 'package:jarvis_ai/ai/intent/local_intent_parser.dart';
-import 'package:jarvis_ai/ai/provider/ai_provider.dart';
+import 'package:jarvis_ai/ai/memory/local_memory_store.dart';
+import 'package:jarvis_ai/ai/provider/ollama_ai_provider.dart';
 import 'package:jarvis_ai/ai/tools/jarvis_tool.dart';
+import 'package:jarvis_ai/ai/tools/memory_tools.dart';
 import 'package:jarvis_ai/ai/tools/settings_tools.dart';
 import 'package:jarvis_ai/android_tools/platform_bridge.dart';
 import 'package:jarvis_ai/android_tools/tools/get_battery_status_tool.dart';
@@ -15,20 +17,21 @@ import 'package:jarvis_ai/android_tools/tools/set_volume_tool.dart';
 import 'package:jarvis_ai/features/settings/application/settings_gateway.dart';
 import 'package:jarvis_ai/security/safety_filter.dart';
 
+final localMemoryProvider = Provider<LocalMemoryStore>((ref) => LocalMemoryStore());
+
 final agentProvider = Provider<JarvisAgent>((ref) {
   final settings = ref.watch(settingsGatewayProvider);
   final bridge = ref.watch(platformBridgeProvider);
+  final memory = ref.watch(localMemoryProvider);
 
   return JarvisAgent(
     safetyFilter: const KeywordSafetyFilter(),
-    parser: const LocalIntentParser(),
+    parser: LocalIntentParser(memory: memory),
     tools: ToolRegistry([
-      // Танзимоти худи JARVIS
       ChangeThemeTool(settings),
       ChangeVoiceTool(settings),
       ChangeLanguageTool(settings),
       ChangeSpeechSpeedTool(settings),
-      // Android tools
       GetBatteryStatusTool(bridge),
       SetVolumeTool(bridge),
       GetVolumeTool(bridge),
@@ -36,8 +39,10 @@ final agentProvider = Provider<JarvisAgent>((ref) {
       GetNetworkStatusTool(bridge),
       OpenSystemSettingsTool(bridge),
       OpenApplicationSettingsTool(bridge),
+      RememberNoteTool(memory),
+      ForgetAllMemoriesTool(memory),
     ]),
     permissions: const NoPermissionsGate(),
-    aiProvider: const OfflineAiProvider(),
+    aiProvider: OllamaAiProvider(memory: memory),
   );
 });
