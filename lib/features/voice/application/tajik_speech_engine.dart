@@ -76,7 +76,7 @@ class TajikSpeechEngine {
       modelType: 'zipformer2',
     );
 
-    _recognizer = await sherpa.OfflineRecognizer.createAsync(
+    _recognizer = sherpa.OfflineRecognizer(
       sherpa.OfflineRecognizerConfig(
         model: model,
         feat: const sherpa.FeatureConfig(sampleRate: 16000, featureDim: 80),
