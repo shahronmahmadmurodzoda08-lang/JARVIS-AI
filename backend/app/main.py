@@ -1,4 +1,4 @@
-"""JARVIS AI local backend API."""
+"""JARVIS AI backend API: local session history and optional online Gemini."""
 from __future__ import annotations
 
 import os
@@ -9,25 +9,31 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .memory_store import MemoryStore
-from .model_router import LocalModelRouter, ModelUnavailable
+from .model_router import GeminiModelRouter, LocalModelRouter, ModelUnavailable
 
-app = FastAPI(title="JARVIS AI Backend", version="0.1.0")
+app = FastAPI(title="JARVIS AI Backend", version="0.2.0")
 memory = MemoryStore(os.getenv("JARVIS_DB_PATH", "backend/data/jarvis.sqlite3"))
-model = LocalModelRouter()
+offline_model = LocalModelRouter()
+online_model = GeminiModelRouter()
 
 SYSTEM_PROMPT = (
-    "You are JARVIS AI, a precise multilingual assistant. "
-    "Reply in the language used by the user. If the user writes Tajik, "
-    "answer in natural Tajik and preserve the letters ҳ, қ, ҷ, ғ, ӯ, ӣ and ъ. "
-    "Do not claim to control a device or perform an action unless a tool "
-    "actually confirmed that action. Ask before destructive or sensitive actions."
+    "You are JARVIS AI, a precise multilingual personal assistant. "
+    "Reply in the language used by the user. Prefer clear natural Tajik when "
+    "the user writes Tajik and preserve ҳ, қ, ҷ, ғ, ӯ, ӣ and ъ. "
+    "Never claim a device action succeeded unless a registered Android tool "
+    "confirmed it. Ask for confirmation before destructive or sensitive actions. "
+    "When the user wants to learn English, act as a patient structured English "
+    "teacher: estimate their level, explain new grammar in Tajik when useful, "
+    "give short practical examples, ask one exercise at a time, correct mistakes "
+    "with a brief explanation, and gradually increase difficulty. Do not simply "
+    "give all exercise answers before the learner tries."
 )
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
-    session_id: str = Field(default="default", min_length=1, max_length=80)
-    mode: Literal["offline", "online"] = "offline"
+    session_id: str = Field(default="default", min_length=8, max_length=80)
+    mode: Literal["offline", "online"] = "online"
 
 
 class ChatResponse(BaseModel):
@@ -37,30 +43,30 @@ class ChatResponse(BaseModel):
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok", "service": "jarvis-ai-backend"}
+def health() -> dict[str, object]:
+    return {
+        "status": "ok",
+        "service": "jarvis-ai-backend",
+        "online_ai_configured": bool(online_model.api_key),
+        "online_model": online_model.model,
+        "offline_model": offline_model.model,
+    }
 
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(payload: ChatRequest) -> ChatResponse:
-    if payload.mode == "online":
-        raise HTTPException(
-            status_code=501,
-            detail="Online provider ҳоло пайваст нашудааст; Offline-ро интихоб кун.",
-        )
-
-    # Avoid control characters in identifiers while retaining normal IDs.
     session_id = re.sub(r"[^a-zA-Z0-9_.:-]", "_", payload.session_id)
     history = memory.recent(session_id)
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     messages.extend(history)
     messages.append({"role": "user", "content": payload.message})
 
+    selected = online_model if payload.mode == "online" else offline_model
     try:
-        answer = model.reply(messages)
+        answer = selected.reply(messages)
     except ModelUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     memory.add(session_id, "user", payload.message)
     memory.add(session_id, "assistant", answer)
-    return ChatResponse(reply=answer, mode="offline", model=model.model)
+    return ChatResponse(reply=answer, mode=payload.mode, model=selected.model)
