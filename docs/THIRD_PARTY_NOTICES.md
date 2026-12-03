@@ -23,3 +23,13 @@ JARVIS AI includes or uses the following open-source components:
 - Model files are downloaded to app-private storage after user confirmation. They are not committed to this repository or embedded in the APK.
 
 Each upstream project retains its own copyright and license terms. See the linked repositories/model card for full notices and any additional data attribution.
+
+## sherpa-onnx keyword spotting model
+
+- Upstream: https://github.com/k2-fsa/sherpa-onnx
+- Model: `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`
+- Source archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2
+- SHA-256: `68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6`
+- License: Apache License 2.0 (upstream sherpa-onnx project)
+- Downloaded on first explicit activation and stored in app-private storage; not bundled in the APK.
+- Model language coverage: Chinese and English. The configured English phoneme sequence for "Jarvis" is experimental for Tajik-accented pronunciation.
