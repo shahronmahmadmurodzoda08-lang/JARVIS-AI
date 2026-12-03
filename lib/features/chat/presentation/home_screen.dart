@@ -17,7 +17,6 @@ import '../application/chat_controller.dart';
 import '../domain/chat_message.dart';
 import '../../voice/application/tajik_speech_engine.dart';
 import '../../voice/application/jarvis_wake_word_service.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -47,7 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     if (_supportsWakeService) {
-      FlutterForegroundTask.addTaskDataCallback(_onWakeServiceData);
+      JarvisWakeWordService.addTaskDataCallback(_onWakeServiceData);
       unawaited(_refreshWakeServiceStatus());
     }
     if (ref.read(settingsProvider).language != AppLanguage.tajik) {
@@ -86,7 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     if (_supportsWakeService) {
-      FlutterForegroundTask.removeTaskDataCallback(_onWakeServiceData);
+      JarvisWakeWordService.removeTaskDataCallback(_onWakeServiceData);
     }
     _speech.stop();
     _tts.stop();
