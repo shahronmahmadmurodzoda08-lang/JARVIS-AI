@@ -10,6 +10,7 @@ A Tajik-first voice assistant for Android, with a Flutter interface and modular 
 - First offline Tajik speech-to-text implementation added with sherpa-onnx and the alphacep Zipformer2 model; CI and physical-device validation are pending.
 - Tajik ASR model is downloaded only after user confirmation (about 264 MB); it is not bundled in the APK.
 - GestureOS hand-control module is integrated as an optional, permission-backed Android feature.
+- Voice commands can open the allow-listed Telegram, WhatsApp, YouTube, Chrome, and Instagram apps; other app launches are not yet supported.
 - AI conversation currently requires the configured Ollama endpoint; local device commands do not require that AI endpoint when their tools are available.
 
 ## Build Android APK
