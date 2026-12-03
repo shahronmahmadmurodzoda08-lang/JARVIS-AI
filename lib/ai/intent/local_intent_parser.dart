@@ -108,8 +108,19 @@ class LocalIntentParser {
   }
 
   ToolCall? _openApplication(String text) {
-    if (!_hasAny(text, ['telegram', 'телеграм'])) return null;
-    return const ToolCall('openApplication', {'app': 'telegram'});
+    const apps = <String, List<String>>{
+      'telegram': ['telegram', 'телеграм'],
+      'whatsapp': ['whatsapp', 'ватсап', 'вотсап'],
+      'youtube': ['youtube', 'ютуб'],
+      'chrome': ['chrome', 'браузер'],
+      'instagram': ['instagram', 'инстаграм'],
+    };
+    for (final entry in apps.entries) {
+      if (_hasAny(text, entry.value)) {
+        return ToolCall('openApplication', {'app': entry.key});
+      }
+    }
+    return null;
   }
 
   ToolCall? _settingsScreen(String text) {
