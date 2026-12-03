@@ -26,10 +26,36 @@ Each upstream project retains its own copyright and license terms. See the linke
 
 ## sherpa-onnx keyword spotting model
 
-- Upstream: https://github.com/k2-fsa/sherpa-onnx
-- Model: `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`
-- Source archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2
-- SHA-256: `68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6`
-- The upstream sherpa-onnx repository is Apache-2.0. The source ModelScope model repository declares Apache-2.0, but the GitHub release archive itself contains no separate model licence/NOTICE file; model-weight redistribution terms have not been independently confirmed by the maintainers.
-- Downloaded on first explicit activation and stored in app-private storage; not bundled in the APK. Do not redistribute the weights until their specific terms are confirmed.
-- Model language coverage: Chinese and English. The configured English phoneme sequence for "Jarvis" is experimental for Tajik-accented pronunciation.
+- Runtime: https://github.com/k2-fsa/sherpa-onnx (Apache-2.0).
+- Model: `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01`.
+- Official upstream archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2
+- SHA-256: `f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a`.
+- Model licence: Apache-2.0, as stated in the upstream model README. The model was trained on GigaSpeech; review GigaSpeech dataset terms separately for any redistribution or commercial deployment.
+- Downloaded after explicit user opt-in and stored in app-private storage; model weights are not committed to this repository or bundled into the APK.
+
+## Adapted JARVIS wake-word implementation
+
+- Upstream source: https://github.com/judejulius/jarvis
+- Pinned source revision: `c4926981c5902c3d80334621b1dc08cd6a9f6aab`.
+- License: MIT. Copyright: Mohammad Joud Julius (2026).
+- Adapted portions: English GigaSpeech KWS model selection, model file names, BPE keyword-token format, and keyword scoring configuration based on `VoiceInput.kt` / `WakeModel`.
+- The full upstream Android app and its unrelated agent/UI code were not copied. The Flutter/JARVIS architecture and Tajik ASR pipeline remain in this repository.
+- The MIT license text is retained here for attribution; see the upstream repository for the full license.
+
+## MIT license notice for adapted JARVIS wake-word configuration
+
+Copyright (c) 2026 Mohammad Joud Julius
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
