@@ -20,7 +20,10 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { viewBinding = true }
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
     androidResources { noCompress += "task" }
     sourceSets["main"].assets.srcDir(file("$buildDir/generated/modelAssets"))
 }
