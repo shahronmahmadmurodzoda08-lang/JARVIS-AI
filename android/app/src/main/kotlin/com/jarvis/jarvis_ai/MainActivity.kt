@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
+import dev.gestureos.GestureControlActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -53,6 +54,10 @@ class MainActivity : FlutterActivity() {
             "getNetworkStatus" -> result.success(networkStatus())
             "openSystemSettings" -> {
                 openSystemSettings()
+                result.success(null)
+            }
+            "openGestureControl" -> {
+                startActivity(Intent(this, GestureControlActivity::class.java))
                 result.success(null)
             }
             "openApplicationSettings" -> {
