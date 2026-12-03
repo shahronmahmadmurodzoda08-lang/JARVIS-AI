@@ -38,12 +38,12 @@ The existing 264 MB Tajik Zipformer2 model is an offline command-transcription m
 - [x] Add Tajik wake-word spelling aliases to the local intent parser.
 - [x] Add a lightweight streaming KWS model and verified keyword token file for "Jarvis".
 - [x] Add the Android foreground microphone service and notification controls.
-- [ ] Connect wake-word detection to a short command-capture session.
-- [ ] Connect the session to Tajik ASR, local intents, and spoken responses.
+- [x] Connect wake-word detection to an 8-second command-capture session.
+- [x] Connect the session to Tajik ASR, the local intent/agent pipeline, and system TTS responses.
 - [ ] Add explicit confirmations for sensitive actions.
 - [ ] Test on the target Redmi device with screen on/off, battery saver, other apps open, and OEM battery restrictions.
 - [ ] Verify Android APK build in CI before distributing an APK.
 
 ## Current status
 
-The first implementation of the Android foreground wake-word service and local KWS engine is now in the branch. It downloads and verifies the 32.9 MB upstream archive, extracts only the required model files, and listens for the English phoneme sequence for "Jarvis". The KWS model is English/Chinese, not Tajik-trained; Tajik-accented recognition is unverified. The wake event is currently surfaced to the app/notification; automatic command capture, Tajik ASR handoff, spoken response, and device-action routing are not yet connected. The service must pass CI and physical-device testing before always-on operation can be claimed.
+The branch now contains an opt-in Android foreground microphone service, local KWS, an 8-second Tajik command-capture window, offline Tajik ASR handoff, and routing of the transcript into the existing JARVIS agent. The agent can execute only the device tools already registered in the project; other questions go to the configured Ollama endpoint. Replies are passed to Android system TTS, whose Tajik voice availability depends on the installed speech engine. The 32.9 MB KWS archive is SHA-256 verified. The KWS model is English/Chinese, not Tajik-trained; the configured English phoneme sequence for "Jarvis" must be tested with Tajik-accented speech. This code has not yet passed CI or physical-device testing.
