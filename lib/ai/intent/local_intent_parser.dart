@@ -8,7 +8,7 @@ class LocalIntentParser {
   static final RegExp _wakePrefix =
       RegExp(r'^\s*jarvis\b[\s,:!.]*', caseSensitive: false);
   static final RegExp _verb = RegExp(
-    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|set|change|switch|make|show|open|tell|check|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь|запомни|дар хотир дор|фаромӯш кун)',
+    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|фурӯзон|хомӯш|даргирон|фаъол|ғайрифаъол|баланд|паст|зан|фирист|пайваст|қатъ|set|change|switch|make|show|open|tell|check|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь|запомни|дар хотир дор|фаромӯш кун)',
     caseSensitive: false,
   );
   static final RegExp _number = RegExp(r'\d{1,3}');
@@ -87,7 +87,7 @@ class LocalIntentParser {
   }
 
   ToolCall? _volume(String text) {
-    if (!_hasAny(text, ['садо', 'volume', 'громкост', 'звук'])) return null;
+    if (!_hasAny(text, ['садо', 'овоз', 'volume', 'громкост', 'звук'])) return null;
     final number = _number.firstMatch(text);
     if (number != null) {
       final percent = int.parse(number.group(0)!).clamp(0, 100).toInt();
@@ -103,7 +103,7 @@ class LocalIntentParser {
   }
 
   ToolCall? _network(String text) {
-    if (!_hasAny(text, ['интернет', 'internet', 'network', 'сеть', 'wifi', 'wi-fi', 'вай-фай'])) return null;
+    if (!_hasAny(text, ['интернет', 'пайвастшавӣ', 'network', 'сеть', 'wifi', 'wi-fi', 'вай-фай'])) return null;
     return const ToolCall('getNetworkStatus');
   }
 
