@@ -27,7 +27,6 @@ class TajikSpeechEngine {
 
   StreamSubscription<Uint8List>? _audioSubscription;
   sherpa.OfflineRecognizer? _recognizer;
-  Directory? _modelDirectory;
   bool _recording = false;
 
   bool get isRecording => _recording;
@@ -84,7 +83,6 @@ class TajikSpeechEngine {
         decodingMethod: 'greedy_search',
       ),
     );
-    _modelDirectory = directory;
   }
 
   Future<void> _ensureModelFile({
@@ -138,7 +136,7 @@ class TajikSpeechEngine {
     try {
       await for (final chunk in response.stream) {
         sink.add(chunk);
-        received += chunk.length;
+        received += chunk.length.toInt();
         onProgress?.call(received, total);
       }
       await sink.flush();
