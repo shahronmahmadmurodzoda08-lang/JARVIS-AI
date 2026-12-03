@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: jarvis-ai-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: integration/gestureos-android
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: JARVIS_GEMINI_API_KEY
+        sync: false
+      - key: JARVIS_GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: JARVIS_DB_PATH
+        value: /tmp/jarvis.sqlite3
