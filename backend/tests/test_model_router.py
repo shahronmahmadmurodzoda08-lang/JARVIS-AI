@@ -39,7 +39,7 @@ def test_gemini_maps_chat_history_and_extracts_answer(monkeypatch):
             }]
         })
 
-    monkeypatch.setattr("backend.app.model_router.urlopen", fake_urlopen)
+    monkeypatch.setattr("app.model_router.urlopen", fake_urlopen)
     router = GeminiModelRouter(api_key="test-secret", model="test-model")
     answer = router.reply([
         {"role": "system", "content": "You are JARVIS."},
