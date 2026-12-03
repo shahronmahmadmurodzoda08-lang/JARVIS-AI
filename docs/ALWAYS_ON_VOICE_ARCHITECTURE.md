@@ -36,8 +36,8 @@ The existing 264 MB Tajik Zipformer2 model is an offline command-transcription m
 
 - [x] Add offline Tajik push-to-talk transcription.
 - [x] Add Tajik wake-word spelling aliases to the local intent parser.
-- [ ] Add a lightweight streaming KWS model and verified keyword token file for "Jarvis".
-- [ ] Add the Android foreground microphone service and notification controls.
+- [x] Add a lightweight streaming KWS model and verified keyword token file for "Jarvis".
+- [x] Add the Android foreground microphone service and notification controls.
 - [ ] Connect wake-word detection to a short command-capture session.
 - [ ] Connect the session to Tajik ASR, local intents, and spoken responses.
 - [ ] Add explicit confirmations for sensitive actions.
@@ -46,4 +46,4 @@ The existing 264 MB Tajik Zipformer2 model is an offline command-transcription m
 
 ## Current status
 
-The always-on wake-word service is not implemented yet. The current app still uses push-to-talk for Tajik transcription. The English KWS candidate and Android service must be integrated and tested before claiming that JARVIS can listen continuously in the background.
+The first implementation of the Android foreground wake-word service and local KWS engine is now in the branch. It downloads and verifies the 32.9 MB upstream archive, extracts only the required model files, and listens for the English phoneme sequence for "Jarvis". The KWS model is English/Chinese, not Tajik-trained; Tajik-accented recognition is unverified. The wake event is currently surfaced to the app/notification; automatic command capture, Tajik ASR handoff, spoken response, and device-action routing are not yet connected. The service must pass CI and physical-device testing before always-on operation can be claimed.
