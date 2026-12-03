@@ -30,6 +30,6 @@ Each upstream project retains its own copyright and license terms. See the linke
 - Model: `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`
 - Source archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2
 - SHA-256: `68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6`
-- License: Apache License 2.0 (upstream sherpa-onnx project)
-- Downloaded on first explicit activation and stored in app-private storage; not bundled in the APK.
+- The upstream sherpa-onnx repository is Apache-2.0. The source ModelScope model repository declares Apache-2.0, but the GitHub release archive itself contains no separate model licence/NOTICE file; model-weight redistribution terms have not been independently confirmed by the maintainers.
+- Downloaded on first explicit activation and stored in app-private storage; not bundled in the APK. Do not redistribute the weights until their specific terms are confirmed.
 - Model language coverage: Chinese and English. The configured English phoneme sequence for "Jarvis" is experimental for Tajik-accented pronunciation.
