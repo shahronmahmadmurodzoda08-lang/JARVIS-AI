@@ -64,7 +64,7 @@ class BackendAiProvider implements AiProvider {
               'mode': 'online',
             }),
           )
-          .timeout(const Duration(seconds: 70));
+          .timeout(const Duration(seconds: 120));
 
       Map<String, dynamic> data;
       try {
