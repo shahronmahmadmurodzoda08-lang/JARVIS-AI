@@ -407,6 +407,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             }
           }
         }
+        if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+          throw StateError(
+            'Барномаи JARVIS бояд дар пеши экран бошад, вақте ки гӯшкунии микрофон фаъол карда мешавад.',
+          );
+        }
         await JarvisWakeWordService.start();
       }
     } catch (error) {
