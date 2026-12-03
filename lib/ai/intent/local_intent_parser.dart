@@ -8,7 +8,7 @@ class LocalIntentParser {
   static final RegExp _wakePrefix =
       RegExp(r'^\s*(?:jarvis|ҷарвис|джарвис)(?=\s|[,!.:]|$)[\s,:!.]*', caseSensitive: false);
   static final RegExp _verb = RegExp(
-    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|фурӯзон|хомӯш|даргирон|фаъол|ғайрифаъол|баланд|паст|зан|фирист|пайваст|қатъ|set|change|switch|make|show|open|tell|check|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь|запомни|дар хотир дор|фаромӯш кун)',
+    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|фурӯзон|хомӯш|даргирон|фаъол|ғайрифаъол|баланд|паст|зан|фирист|пайваст|қатъ|set|change|switch|make|show|open|tell|check|launch|start|поставь|запусти|измени|сделай|переключи|открой|покажи|скажи|проверь|запомни|дар хотир дор|фаромӯш кун)',
     caseSensitive: false,
   );
   static final RegExp _number = RegExp(r'\d{1,3}');
@@ -108,6 +108,7 @@ class LocalIntentParser {
   }
 
   ToolCall? _openApplication(String text) {
+    if (!_hasAny(text, ['кушо', 'open', 'открой', 'launch', 'start', 'запусти'])) return null;
     const apps = <String, List<String>>{
       'telegram': ['telegram', 'телеграм'],
       'whatsapp': ['whatsapp', 'ватсап', 'вотсап'],
