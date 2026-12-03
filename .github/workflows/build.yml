@@ -2,7 +2,7 @@ name: Build JARVIS AI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, integration/gestureos-android]
   pull_request:
   workflow_dispatch:
 
