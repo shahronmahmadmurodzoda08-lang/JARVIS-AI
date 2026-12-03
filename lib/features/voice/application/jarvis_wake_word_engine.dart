@@ -98,7 +98,7 @@ class JarvisWakeWordEngine {
 
       // CMU-style English phonemes for "Jarvis". The model's English branch
       // uses phone tokens; the returned label is JARVIS.
-      await keywords.writeAsString('JH AA1 R V IH0 S @JARVIS\\n', flush: true);
+      await keywords.writeAsString('JH AA1 R V IH0 S @JARVIS\n', flush: true);
     }
 
     sherpa.initBindings();
