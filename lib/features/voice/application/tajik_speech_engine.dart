@@ -132,15 +132,21 @@ class TajikSpeechEngine {
     final temporary = File('${destination.path}.part');
     final sink = temporary.openWrite();
     var received = 0;
+    var lastReported = 0;
     final total = response.contentLength ?? 0;
     try {
       await for (final chunk in response.stream) {
         sink.add(chunk);
         received += chunk.length;
-        onProgress?.call(received, total);
+        if (received - lastReported >= 1024 * 1024 ||
+            (total > 0 && received >= total)) {
+          onProgress?.call(received, total);
+          lastReported = received;
+        }
       }
       await sink.flush();
       await sink.close();
+      if (await destination.exists()) await destination.delete();
       await temporary.rename(destination.path);
     } catch (_) {
       await sink.close();
