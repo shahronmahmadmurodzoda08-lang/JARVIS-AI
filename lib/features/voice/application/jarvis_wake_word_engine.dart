@@ -58,7 +58,9 @@ class JarvisWakeWordEngine {
         await keywords.length() > 10;
 
     if (!filesReady) {
-      final response = await http.get(Uri.parse(_archiveUrl));
+      final response = await http.get(Uri.parse(_archiveUrl)).timeout(
+        const Duration(minutes: 5),
+      );
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException(
           'Боргирии модели бедоркунӣ ноком шуд: HTTP ${response.statusCode}',
@@ -111,6 +113,8 @@ class JarvisWakeWordEngine {
       tokens: tokens.path,
       numThreads: 1,
       provider: 'cpu',
+      debug: false,
+      modelingUnit: 'cjkchar',
     );
 
     _spotter = sherpa.KeywordSpotter(
