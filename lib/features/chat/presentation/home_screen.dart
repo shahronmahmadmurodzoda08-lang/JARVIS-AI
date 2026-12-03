@@ -15,6 +15,8 @@ import '../../settings/domain/app_settings.dart';
 import '../application/chat_controller.dart';
 import '../domain/chat_message.dart';
 import '../../voice/application/tajik_speech_engine.dart';
+import '../../voice/application/jarvis_wake_word_service.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -34,10 +36,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _voiceStatus;
   bool _speechAvailable = false;
   bool _isListening = false;
+  bool _wakeServiceRunning = false;
+  bool _wakeServiceBusy = false;
 
   @override
   void initState() {
     super.initState();
+    FlutterForegroundTask.addTaskDataCallback(_onWakeServiceData);
+    unawaited(_refreshWakeServiceStatus());
     if (ref.read(settingsProvider).language != AppLanguage.tajik) {
       _initializeSpeech();
     }
@@ -73,6 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    FlutterForegroundTask.removeTaskDataCallback(_onWakeServiceData);
     _speech.stop();
     _tts.stop();
     unawaited(_tajikSpeech.dispose());
@@ -285,6 +292,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+
+  Future<void> _refreshWakeServiceStatus() async {
+    final running = await JarvisWakeWordService.isRunning;
+    if (mounted) setState(() => _wakeServiceRunning = running);
+  }
+
+  void _onWakeServiceData(Object data) {
+    if (data is! Map) return;
+    final event = data['event'];
+    if (!mounted) return;
+
+    if (event == 'wake_ready') {
+      setState(() => _wakeServiceRunning = true);
+    } else if (event == 'wake_stopped') {
+      setState(() => _wakeServiceRunning = false);
+    } else if (event == 'wake_word') {
+      setState(() => _wakeServiceRunning = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ҷарвис бедор шуд. Қабули фармони овозӣ ҳоло марҳилаи навбатии пайвастшавӣ аст.',
+          ),
+        ),
+      );
+    } else if (event == 'wake_error') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Хатои хизмати овозӣ: ${data['message'] ?? 'номаълум'}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleWakeService() async {
+    if (_wakeServiceBusy) return;
+    setState(() => _wakeServiceBusy = true);
+    try {
+      if (await JarvisWakeWordService.isRunning) {
+        await JarvisWakeWordService.stop();
+      } else {
+        final accepted = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Фаъол кардани JARVIS'),
+            content: const Text(
+              'Барои шинохтани калимаи «Ҷарвис» модели тақрибан 33 MB боргирӣ мешавад. '
+              'Микрофон дар пасзамина фаъол мемонад ва огоҳиномаи доимӣ нишон дода мешавад. '
+              'Овози муҳит ба сервер фиристода намешавад. Барои қатъ кардан тугмаи «Хомӯш»-ро '
+              'дар огоҳинома ё ҳамин тугмаро истифода баред. Модели бедоркунӣ англисӣ/чинӣ аст; '
+              'талаффузи тоҷикӣ бояд дар телефони воқеӣ санҷида шавад.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Бекор'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Иҷозат медиҳам'),
+              ),
+            ],
+          ),
+        );
+        if (accepted != true || !mounted) return;
+        await JarvisWakeWordService.start();
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Хизмати JARVIS оғоз нашуд: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _wakeServiceBusy = false);
+        await _refreshWakeServiceStatus();
+      }
+    }
+  }
+
   String _localeFor(AppLanguage language) {
     switch (language) {
       case AppLanguage.tajik:
@@ -322,6 +408,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.appName),
         actions: [
+          IconButton(
+            tooltip: _wakeServiceRunning
+                ? 'Хомӯш кардани гӯшкунии JARVIS'
+                : 'Фаъол кардани гӯшкунии JARVIS',
+            icon: _wakeServiceBusy
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(_wakeServiceRunning ? Icons.hearing : Icons.hearing_disabled),
+            onPressed: _wakeServiceBusy ? null : _toggleWakeService,
+          ),
           IconButton(
             tooltip: 'Идоракунии даст',
             icon: const Icon(Icons.gesture),
