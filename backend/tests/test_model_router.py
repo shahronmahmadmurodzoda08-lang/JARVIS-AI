@@ -57,3 +57,37 @@ def test_gemini_maps_chat_history_and_extracts_answer(monkeypatch):
         "user", "model", "user"
     ]
     assert payload["contents"][-1]["parts"][0]["text"] == "Чӣ хизмат?"
+
+
+def test_chat_uses_phone_memory_as_facts(monkeypatch):
+    from app import main
+
+    captured = {}
+
+    class FakeMemory:
+        def recent(self, _session_id):
+            return []
+
+        def add(self, _session_id, _role, _content):
+            return None
+
+    class FakeModel:
+        model = "fake-online"
+
+        def reply(self, messages):
+            captured["messages"] = messages
+            return "Ман ёддошти шуморо фаҳмидам."
+
+    monkeypatch.setattr(main, "memory", FakeMemory())
+    monkeypatch.setattr(main, "online_model", FakeModel())
+
+    response = main.chat(main.ChatRequest(
+        message="Ман кадом забонро меомӯзам?",
+        session_id="test-session-123",
+        mode="online",
+        memory=["Ман забони англисиро меомӯзам."],
+    ))
+
+    assert response.reply == "Ман ёддошти шуморо фаҳмидам."
+    assert "Ман забони англисиро меомӯзам." in captured["messages"][0]["content"]
+    assert "facts only" in captured["messages"][0]["content"]
