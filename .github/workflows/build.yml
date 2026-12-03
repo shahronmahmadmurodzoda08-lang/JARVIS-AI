@@ -33,7 +33,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r backend/requirements.txt
-      - run: pytest backend/tests -q
+      - run: PYTHONPATH=backend pytest backend/tests -q
 
   android:
     name: Android APK
