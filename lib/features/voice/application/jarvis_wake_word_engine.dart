@@ -47,10 +47,15 @@ class JarvisWakeWordEngine {
     final keywords = File('${modelDir.path}/keywords.txt');
 
     final filesReady = await encoder.exists() &&
+        await encoder.length() > 1000000 &&
         await decoder.exists() &&
+        await decoder.length() > 100000 &&
         await joiner.exists() &&
+        await joiner.length() > 10000 &&
         await tokens.exists() &&
-        await keywords.exists();
+        await tokens.length() > 1000 &&
+        await keywords.exists() &&
+        await keywords.length() > 10;
 
     if (!filesReady) {
       final response = await http.get(Uri.parse(_archiveUrl));
