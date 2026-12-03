@@ -38,7 +38,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeSpeech();
+    if (ref.read(settingsProvider).language != AppLanguage.tajik) {
+      _initializeSpeech();
+    }
   }
 
   Future<void> _initializeSpeech() async {
