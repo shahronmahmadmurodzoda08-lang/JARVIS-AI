@@ -49,7 +49,7 @@ class JarvisWakeWordService {
       await FlutterForegroundTask.requestNotificationPermission();
     }
 
-    return FlutterForegroundTask.startService(
+    final result = await FlutterForegroundTask.startService(
       serviceId: 7042,
       serviceTypes: const [ForegroundServiceTypes.microphone],
       notificationTitle: 'JARVIS AI',
@@ -60,6 +60,10 @@ class JarvisWakeWordService {
       notificationInitialRoute: '/',
       callback: jarvisWakeWordTaskCallback,
     );
+    if (result is ServiceRequestFailure) {
+      throw StateError(result.error.toString());
+    }
+    return result;
   }
 
   static Future<ServiceRequestResult> stop() {
