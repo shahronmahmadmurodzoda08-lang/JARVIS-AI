@@ -30,7 +30,10 @@ final aiProviderProvider = Provider<AiProvider>((ref) {
     defaultValue: 'https://jarvis-ai-api-cpge.onrender.com',
   );
   if (backendUrl.isNotEmpty) {
-    return BackendAiProvider(baseUrl: backendUrl);
+    return BackendAiProvider(
+      baseUrl: backendUrl,
+      memory: ref.watch(localMemoryProvider),
+    );
   }
   // Development fallback only. On Android, localhost refers to the phone.
   return OllamaAiProvider(memory: ref.watch(localMemoryProvider));
