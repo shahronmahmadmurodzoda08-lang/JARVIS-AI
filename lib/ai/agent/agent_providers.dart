@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jarvis_ai/ai/agent/jarvis_agent.dart';
 import 'package:jarvis_ai/ai/intent/local_intent_parser.dart';
 import 'package:jarvis_ai/ai/provider/ai_provider.dart';
+import 'package:jarvis_ai/ai/provider/ollama_ai_provider.dart';
 import 'package:jarvis_ai/ai/tools/jarvis_tool.dart';
 import 'package:jarvis_ai/ai/tools/settings_tools.dart';
 import 'package:jarvis_ai/android_tools/platform_bridge.dart';
@@ -38,6 +39,12 @@ final agentProvider = Provider<JarvisAgent>((ref) {
       OpenApplicationSettingsTool(bridge),
     ]),
     permissions: const NoPermissionsGate(),
-    aiProvider: const OfflineAiProvider(),
+    aiProvider: OllamaAiProvider(
+      baseUrl: const String.fromEnvironment('JARVIS_OLLAMA_URL'),
+      model: const String.fromEnvironment(
+        'JARVIS_OLLAMA_MODEL',
+        defaultValue: 'qwen2.5:3b',
+      ),
+    ),
   );
 });
