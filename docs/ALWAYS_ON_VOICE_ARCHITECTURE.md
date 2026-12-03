@@ -9,7 +9,7 @@ JARVIS is a phone-wide voice assistant, not a chat-only app. The chat screen is 
 1. The user explicitly enables hands-free mode in JARVIS while the app is visible.
 2. JARVIS requests microphone permission and explains that a foreground microphone service and persistent notification are required.
 3. A small, local wake-word detector listens for the configured phrase (initial phrase: "Ҷарвис" / "Jarvis").
-4. When detected, JARVIS plays a short acknowledgement and starts the command-capture window.
+4. When detected, JARVIS updates its persistent notification and starts an 8-second command-capture window.
 5. Tajik speech is transcribed locally with the existing sherpa-onnx Tajik Zipformer2 model.
 6. The local intent router executes only supported, permissioned actions. General questions may be sent to the configured AI endpoint only when online mode is enabled.
 7. Sensitive actions (calls, messages, changing security settings, location sharing, payments, deleting data) require an explicit confirmation step.
