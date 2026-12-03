@@ -3,6 +3,7 @@ import 'package:jarvis_ai/ai/agent/jarvis_agent.dart';
 import 'package:jarvis_ai/ai/intent/local_intent_parser.dart';
 import 'package:jarvis_ai/ai/memory/local_memory_store.dart';
 import 'package:jarvis_ai/ai/provider/ai_provider.dart';
+import 'package:jarvis_ai/ai/provider/backend_ai_provider.dart';
 import 'package:jarvis_ai/ai/provider/ollama_ai_provider.dart';
 import 'package:jarvis_ai/ai/tools/jarvis_tool.dart';
 import 'package:jarvis_ai/ai/tools/memory_tools.dart';
@@ -22,9 +23,17 @@ final localMemoryProvider =
     Provider<LocalMemoryStore>((ref) => LocalMemoryStore());
 
 /// Injectable provider: production uses local Ollama; tests can use a fake/offline provider.
-final aiProviderProvider = Provider<AiProvider>(
-  (ref) => OllamaAiProvider(memory: ref.watch(localMemoryProvider)),
-);
+final aiProviderProvider = Provider<AiProvider>((ref) {
+  final backendUrl = const String.fromEnvironment(
+    'JARVIS_BACKEND_URL',
+    defaultValue: '',
+  );
+  if (backendUrl.isNotEmpty) {
+    return BackendAiProvider(baseUrl: backendUrl);
+  }
+  // Development fallback only. On Android, localhost refers to the phone.
+  return OllamaAiProvider(memory: ref.watch(localMemoryProvider));
+});
 
 final agentProvider = Provider<JarvisAgent>((ref) {
   final settings = ref.watch(settingsGatewayProvider);
