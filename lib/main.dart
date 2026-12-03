@@ -6,9 +6,6 @@ import 'features/voice/application/jarvis_wake_word_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    FlutterForegroundTask.initCommunicationPort();
-    JarvisWakeWordService.initialize();
-  }
+  JarvisWakeWordService.initialize();
   runApp(const ProviderScope(child: JarvisApp()));
 }
