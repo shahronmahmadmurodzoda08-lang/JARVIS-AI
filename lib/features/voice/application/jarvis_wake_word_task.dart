@@ -154,9 +154,11 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
         'message': error.toString(),
       });
     } finally {
-      await commandEngine.dispose();
       if (identical(_commandEngine, commandEngine)) {
         _commandEngine = null;
+        try {
+          await commandEngine.dispose();
+        } catch (_) {}
       }
       if (!_stopping) {
         try {
@@ -199,8 +201,9 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
     _stopping = true;
     await _audioSubscription?.cancel();
     _audioSubscription = null;
-    await _commandEngine?.dispose();
+    final activeCommandEngine = _commandEngine;
     _commandEngine = null;
+    await activeCommandEngine?.dispose();
     if (_recorder != null) {
       await _recorder!.stop();
       await _recorder!.dispose();
