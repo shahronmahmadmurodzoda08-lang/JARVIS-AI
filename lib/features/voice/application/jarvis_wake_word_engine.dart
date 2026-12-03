@@ -118,7 +118,7 @@ class JarvisWakeWordEngine {
         feat: const sherpa.FeatureConfig(sampleRate: 16000, featureDim: 80),
         model: model,
         keywordsFile: keywords.path,
-        keywordsScore: 1.5,
+        keywordsScore: 1.0,
         keywordsThreshold: 0.25,
       ),
     );
