@@ -6,7 +6,7 @@ class LocalIntentParser {
   const LocalIntentParser();
 
   static final RegExp _wakePrefix =
-      RegExp(r'^\s*jarvis\b[\s,:!.]*', caseSensitive: false);
+      RegExp(r'^\s*(?:jarvis|ҷарвис|джарвис)(?=\s|[,!.:]|$)[\s,:!.]*', caseSensitive: false);
   static final RegExp _verb = RegExp(
     r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|фурӯзон|хомӯш|даргирон|фаъол|ғайрифаъол|баланд|паст|зан|фирист|пайваст|қатъ|set|change|switch|make|show|open|tell|check|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь|запомни|дар хотир дор|фаромӯш кун)',
     caseSensitive: false,
