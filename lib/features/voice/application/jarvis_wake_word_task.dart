@@ -35,7 +35,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       }
       await _startWakeStream();
 
-      FlutterForegroundTask.updateService(
+      await FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI фаъол аст',
         notificationText: 'Калимаи «Ҷарвис»-ро интизор аст',
       );
@@ -192,7 +192,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
   @override
   void onNotificationButtonPressed(String id) {
     if (id == 'stop') {
-      FlutterForegroundTask.stopService();
+      unawaited(FlutterForegroundTask.stopService());
     }
   }
 
@@ -207,7 +207,9 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       await activeCommandEngine?.dispose();
     } catch (_) {}
     if (_recorder != null) {
-      await _recorder!.stop();
+      try {
+        await _recorder!.stop();
+      } catch (_) {}
       await _recorder!.dispose();
       _recorder = null;
     }
