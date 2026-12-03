@@ -14,6 +14,7 @@ import 'package:jarvis_ai/android_tools/tools/get_device_info_tool.dart';
 import 'package:jarvis_ai/android_tools/tools/get_network_status_tool.dart';
 import 'package:jarvis_ai/android_tools/tools/get_volume_tool.dart';
 import 'package:jarvis_ai/android_tools/tools/open_application_settings_tool.dart';
+import 'package:jarvis_ai/android_tools/tools/open_application_tool.dart';
 import 'package:jarvis_ai/android_tools/tools/open_system_settings_tool.dart';
 import 'package:jarvis_ai/android_tools/tools/set_volume_tool.dart';
 import 'package:jarvis_ai/features/settings/application/settings_gateway.dart';
@@ -55,6 +56,7 @@ final agentProvider = Provider<JarvisAgent>((ref) {
       GetNetworkStatusTool(bridge),
       OpenSystemSettingsTool(bridge),
       OpenApplicationSettingsTool(bridge),
+      OpenApplicationTool(bridge),
       RememberNoteTool(memory),
     ]),
     permissions: const NoPermissionsGate(),
