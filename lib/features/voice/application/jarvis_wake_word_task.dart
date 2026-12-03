@@ -71,6 +71,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
         notificationTitle: 'JARVIS AI',
         notificationText: 'Оғози гӯшкунӣ ноком шуд. Барномаро кушоед.',
       );
+      await FlutterForegroundTask.stopService();
     }
   }
 
