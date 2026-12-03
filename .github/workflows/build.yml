@@ -70,7 +70,7 @@ jobs:
             git checkout -- lib test pubspec.yaml analysis_options.yaml
           fi
       - run: flutter pub get
-      - run: flutter build web --release
+      - run: flutter build web --release --base-href /JARVIS-AI/
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-ai-web
@@ -184,3 +184,33 @@ jobs:
           name: jarvis-ai-ios-unsigned
           path: build/ios/iphoneos/Runner.app
           if-no-files-found: error
+
+  deploy-pages:
+    name: Deploy Web to GitHub Pages
+    needs: web
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/gestureos-android'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Download Web build
+        uses: actions/download-artifact@v4
+        with:
+          name: jarvis-ai-web
+          path: build/web
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
