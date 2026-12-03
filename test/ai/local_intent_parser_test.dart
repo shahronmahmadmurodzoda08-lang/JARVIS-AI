@@ -53,6 +53,18 @@ void main() {
     expect(parser.parse('JARVIS, ҳамаи хотираро пок кун'), isNull);
   });
 
+  test('Telegram launch command is parsed locally', () {
+    final call = parser.parse('Ҷарвис, Telegram-ро кушо');
+    expect(call?.name, 'openApplication');
+    expect(call?.args['app'], 'telegram');
+  });
+
+  test('WhatsApp launch command is parsed locally', () {
+    final call = parser.parse('Jarvis, WhatsApp-ро кушо');
+    expect(call?.name, 'openApplication');
+    expect(call?.args['app'], 'whatsapp');
+  });
+
   test('a question is conversation, not an action', () {
     expect(parser.parse('WhatsApp чист?'), isNull);
     expect(parser.parse('theme чист?'), isNull);
