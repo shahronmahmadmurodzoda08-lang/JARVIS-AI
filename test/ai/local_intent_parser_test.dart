@@ -65,6 +65,10 @@ void main() {
     expect(call?.args['app'], 'whatsapp');
   });
 
+  test('mentioning an app without an open command does not launch it', () {
+    expect(parser.parse('Jarvis, Telegram-ро нишон деҳ'), isNull);
+  });
+
   test('a question is conversation, not an action', () {
     expect(parser.parse('WhatsApp чист?'), isNull);
     expect(parser.parse('theme чист?'), isNull);
