@@ -10,6 +10,17 @@ void main() {
     expect(call?.args['mode'], 'dark');
   });
 
+  test('Tajik Cyrillic wake word is recognized', () {
+    final call = parser.parse('Ҷарвис, забонро ба русӣ иваз кун');
+    expect(call?.name, 'changeLanguage');
+    expect(call?.args['language'], 'russian');
+  });
+
+  test('Tajik spoken volume command is recognized', () {
+    final call = parser.parse('Ҷарвис, садоро нишон деҳ');
+    expect(call?.name, 'getVolume');
+  });
+
   test('command without wake word is not executed', () {
     expect(parser.parse('theme dark кун'), isNull);
   });
@@ -30,6 +41,16 @@ void main() {
     final call = parser.parse('JARVIS, суръати овозатро кам кун');
     expect(call?.name, 'changeSpeechSpeed');
     expect(call?.args['delta'], -0.1);
+  });
+
+  test('explicit remember request is parsed', () {
+    final call = parser.parse('JARVIS, дар хотир дор номи лоиҳа SADO AI аст');
+    expect(call?.name, 'rememberNote');
+    expect(call?.args['text'], 'номи лоиҳа sado ai аст');
+  });
+
+  test('destructive forget-all request is not executed without confirmation', () {
+    expect(parser.parse('JARVIS, ҳамаи хотираро пок кун'), isNull);
   });
 
   test('a question is conversation, not an action', () {

@@ -1,7 +1,11 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../core/constants/app_strings.dart';
@@ -10,6 +14,7 @@ import '../../settings/application/settings_controller.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/chat_controller.dart';
 import '../domain/chat_message.dart';
+import '../../voice/application/tajik_speech_engine.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -21,7 +26,12 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _textController = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  final TajikSpeechEngine _tajikSpeech = TajikSpeechEngine();
 
+  bool _preparingTajik = false;
+  double? _voiceProgress;
+  String? _voiceStatus;
   bool _speechAvailable = false;
   bool _isListening = false;
 
@@ -62,19 +72,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
+    unawaited(_tajikSpeech.dispose());
     _textController.dispose();
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
-    ref.read(chatProvider.notifier).sendText(text);
     _textController.clear();
+    await ref.read(chatProvider.notifier).sendText(text);
+    if (!mounted) return;
+
+    final messages = ref.read(chatProvider);
+    if (messages.isNotEmpty &&
+        messages.last.author == MessageAuthor.jarvis) {
+      await _speak(messages.last.text);
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    final settings = ref.read(settingsProvider);
+    try {
+      await _tts.setLanguage(_localeFor(settings.language));
+      await _tts.setSpeechRate(settings.speechSpeed);
+      await _tts.setPitch(
+        settings.voice == VoiceType.female ? 1.15 : 0.9,
+      );
+      await _tts.speak(text);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Синтези овоз дастрас нест. Забони интихобшудаи TTS-ро санҷ.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _onMicPressed() async {
+    if (ref.read(settingsProvider).language == AppLanguage.tajik) {
+      await _onTajikMicPressed();
+      return;
+    }
+
     if (_isListening) {
       await _speech.stop();
       if (mounted) {
@@ -136,6 +181,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _onTajikMicPressed() async {
+    if (_preparingTajik) return;
+
+    if (_tajikSpeech.isRecording) {
+      setState(() {
+        _preparingTajik = true;
+        _voiceStatus = 'Сухани тоҷикӣ коркард мешавад...';
+        _voiceProgress = null;
+      });
+      try {
+        final transcript = await _tajikSpeech.stopAndTranscribe();
+        if (!mounted) return;
+        setState(() {
+          _textController.text = transcript;
+          _textController.selection = TextSelection.collapsed(
+            offset: transcript.length,
+          );
+          _isListening = false;
+          _preparingTajik = false;
+          _voiceStatus = transcript.isEmpty
+              ? 'Сухан равшан нашинохта шуд. Боз кӯшиш кунед.'
+              : 'Матни тоҷикӣ шинохта шуд. Пеш аз фиристодан санҷед.';
+        });
+      } catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _isListening = false;
+          _preparingTajik = false;
+          _voiceStatus = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Хатои шинохти тоҷикӣ: $error')),
+        );
+      }
+      return;
+    }
+
+    try {
+      if (!_tajikSpeech.isReady) {
+        final accepted = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Модели овозии тоҷикӣ'),
+            content: const Text(
+              'Барои шинохти тоҷикӣ бе интернет модели тақрибан 264 MB '
+              'боргирӣ мешавад. Он танҳо баъди тасдиқи шумо боргирӣ мешавад '
+              'ва баъд дар телефон мемонад.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Баъдтар'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Боргирӣ'),
+              ),
+            ],
+          ),
+        );
+        if (accepted != true || !mounted) return;
+
+        setState(() {
+          _preparingTajik = true;
+          _voiceStatus = 'Модели тоҷикӣ боргирӣ мешавад...';
+          _voiceProgress = 0;
+        });
+        await _tajikSpeech.prepare(
+          onProgress: (file, received, total) {
+            if (!mounted) return;
+            setState(() {
+              _voiceStatus = 'Боргирӣ: $file';
+              _voiceProgress = total > 0
+                  ? (received / total).clamp(0.0, 1.0)
+                  : null;
+            });
+          },
+        );
+      }
+
+      await _tajikSpeech.startRecording();
+      if (!mounted) return;
+      setState(() {
+        _isListening = true;
+        _preparingTajik = false;
+        _voiceProgress = null;
+        _voiceStatus = 'Гӯш мекунам — ба тоҷикӣ сухан гӯед...';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _preparingTajik = false;
+        _voiceProgress = null;
+        _voiceStatus = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Муҳаррики тоҷикӣ оғоз нашуд: $error')),
+      );
+    }
+  }
+
   String _localeFor(AppLanguage language) {
     switch (language) {
       case AppLanguage.tajik:
@@ -174,6 +321,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: const Text(AppStrings.appName),
         actions: [
           IconButton(
+            tooltip: 'Идоракунии даст',
+            icon: const Icon(Icons.gesture),
+            onPressed: () async {
+              try {
+                await const MethodChannel('com.jarvis.jarvis_ai/tools')
+                    .invokeMethod<void>('openGestureControl');
+              } on PlatformException {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Модули идоракунии даст дастрас нест.'),
+                  ),
+                );
+              }
+            },
+          ),
+          IconButton(
             tooltip: AppStrings.settings,
             icon: const Icon(Icons.settings),
             onPressed: () => context.push('/settings'),
@@ -201,6 +365,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     _MessageBubble(message: messages[index]),
               ),
             ),
+            if (_voiceStatus != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _voiceStatus!,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (_voiceProgress != null) ...[
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(value: _voiceProgress),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -209,10 +391,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     tooltip: _isListening
                         ? 'Қатъ кардани микрофон'
                         : 'Микрофон',
-                    icon: Icon(
-                      _isListening ? Icons.mic : Icons.mic_none,
-                    ),
-                    onPressed: _onMicPressed,
+                    icon: _preparingTajik
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _isListening ? Icons.mic : Icons.mic_none,
+                          ),
+                    onPressed: _preparingTajik ? null : _onMicPressed,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
