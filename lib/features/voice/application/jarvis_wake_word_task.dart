@@ -5,6 +5,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
 import 'jarvis_wake_word_engine.dart';
+import 'tajik_speech_engine.dart';
 
 @pragma('vm:entry-point')
 void jarvisWakeWordTaskCallback() {
@@ -16,8 +17,9 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
   final JarvisWakeWordEngine _engine = JarvisWakeWordEngine();
   AudioRecorder? _recorder;
   StreamSubscription<Uint8List>? _audioSubscription;
+  TajikSpeechEngine? _commandEngine;
   bool _stopping = false;
-  DateTime _lastWake = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _handlingWakeWord = false;
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
@@ -31,31 +33,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       if (!await _recorder!.hasPermission()) {
         throw StateError('Иҷозати микрофон дода нашудааст.');
       }
-
-      final stream = await _recorder!.startStream(
-        const RecordConfig(
-          encoder: AudioEncoder.pcm16bits,
-          sampleRate: 16000,
-          numChannels: 1,
-          autoGain: true,
-          echoCancel: true,
-          noiseSuppress: true,
-        ),
-      );
-
-      _audioSubscription = stream.listen(
-        _onAudio,
-        onError: (Object error, StackTrace stackTrace) {
-          FlutterForegroundTask.sendDataToMain({
-            'event': 'wake_error',
-            'message': error.toString(),
-          });
-          FlutterForegroundTask.updateService(
-            notificationTitle: 'JARVIS AI',
-            notificationText: 'Хатои микрофон. Барои қатъ кардан ламс кунед.',
-          );
-        },
-      );
+      await _startWakeStream();
 
       FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI фаъол аст',
@@ -75,28 +53,127 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
     }
   }
 
-  void _onAudio(Uint8List chunk) {
-    if (_stopping) return;
-    try {
-      if (!_engine.acceptPcm16(chunk)) return;
-      final now = DateTime.now();
-      if (now.difference(_lastWake).inSeconds < 3) return;
-      _lastWake = now;
+  Future<void> _startWakeStream() async {
+    final recorder = _recorder;
+    if (_stopping || recorder == null) return;
 
-      FlutterForegroundTask.updateService(
-        notificationTitle: 'JARVIS AI бедор шуд',
-        notificationText: 'Калимаи «Ҷарвис» шунида шуд',
-      );
-      FlutterForegroundTask.sendDataToMain({
-        'event': 'wake_word',
-        'keyword': 'JARVIS',
-        'timestamp': now.millisecondsSinceEpoch,
-      });
+    final stream = await recorder.startStream(
+      const RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        numChannels: 1,
+        autoGain: true,
+        echoCancel: true,
+        noiseSuppress: true,
+      ),
+    );
+
+    _audioSubscription = stream.listen(
+      _onAudio,
+      onError: (Object error, StackTrace stackTrace) {
+        FlutterForegroundTask.sendDataToMain({
+          'event': 'wake_error',
+          'message': error.toString(),
+        });
+        FlutterForegroundTask.updateService(
+          notificationTitle: 'JARVIS AI',
+          notificationText: 'Хатои микрофон. Барои қатъ кардан ламс кунед.',
+        );
+      },
+    );
+  }
+
+  void _onAudio(Uint8List chunk) {
+    if (_stopping || _handlingWakeWord) return;
+    try {
+      if (_engine.acceptPcm16(chunk)) {
+        unawaited(_captureVoiceCommand());
+      }
     } catch (error) {
       FlutterForegroundTask.sendDataToMain({
         'event': 'wake_error',
         'message': error.toString(),
       });
+    }
+  }
+
+  Future<void> _captureVoiceCommand() async {
+    if (_handlingWakeWord || _stopping) return;
+    _handlingWakeWord = true;
+    final commandEngine = TajikSpeechEngine();
+    _commandEngine = commandEngine;
+
+    try {
+      await _audioSubscription?.cancel();
+      _audioSubscription = null;
+      await _recorder?.stop();
+
+      FlutterForegroundTask.updateService(
+        notificationTitle: 'JARVIS AI бедор шуд',
+        notificationText: 'Фармонро гӯед...',
+      );
+      FlutterForegroundTask.sendDataToMain({'event': 'wake_word'});
+
+      // A short pause prevents the wake-word audio from entering the command.
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (_stopping) return;
+
+      // The UI asks permission and downloads this 264 MB Tajik model before
+      // enabling hands-free mode. prepare() reuses the verified local files.
+      await commandEngine.prepare();
+      await commandEngine.startRecording();
+      FlutterForegroundTask.sendDataToMain({'event': 'command_listening'});
+      FlutterForegroundTask.updateService(
+        notificationTitle: 'JARVIS AI гӯш мекунад',
+        notificationText: 'Фармонро дар давоми 8 сония гӯед',
+      );
+
+      await Future<void>.delayed(const Duration(seconds: 8));
+      if (_stopping) return;
+
+      final transcript = await commandEngine.stopAndTranscribe();
+      if (transcript.isEmpty) {
+        FlutterForegroundTask.sendDataToMain({'event': 'command_empty'});
+        FlutterForegroundTask.updateService(
+          notificationTitle: 'JARVIS AI фаъол аст',
+          notificationText: 'Калимаи «Ҷарвис»-ро интизор аст',
+        );
+      } else {
+        FlutterForegroundTask.sendDataToMain({
+          'event': 'command_text',
+          'text': transcript,
+        });
+        FlutterForegroundTask.updateService(
+          notificationTitle: 'JARVIS AI фармон гирифт',
+          notificationText: 'Фармон коркард мешавад...',
+        );
+      }
+    } catch (error) {
+      FlutterForegroundTask.sendDataToMain({
+        'event': 'command_error',
+        'message': error.toString(),
+      });
+    } finally {
+      await commandEngine.dispose();
+      if (identical(_commandEngine, commandEngine)) {
+        _commandEngine = null;
+      }
+      if (!_stopping) {
+        try {
+          await _startWakeStream();
+          FlutterForegroundTask.updateService(
+            notificationTitle: 'JARVIS AI фаъол аст',
+            notificationText: 'Калимаи «Ҷарвис»-ро интизор аст',
+          );
+        } catch (error) {
+          FlutterForegroundTask.sendDataToMain({
+            'event': 'wake_error',
+            'message': error.toString(),
+          });
+          await FlutterForegroundTask.stopService();
+        }
+      }
+      _handlingWakeWord = false;
     }
   }
 
@@ -122,6 +199,8 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
     _stopping = true;
     await _audioSubscription?.cancel();
     _audioSubscription = null;
+    await _commandEngine?.dispose();
+    _commandEngine = null;
     if (_recorder != null) {
       await _recorder!.stop();
       await _recorder!.dispose();
