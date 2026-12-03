@@ -28,7 +28,7 @@ JARVIS is a phone-wide voice assistant, not a chat-only app. The chat screen is 
 
 ## Wake-word model decision
 
-Use sherpa-onnx KeywordSpotter as the first candidate because it supports streaming, custom keyword phrases, and on-device inference. The selected upstream Zipformer KWS model is bilingual Chinese/English. It is configured with the English phoneme sequence for the spoken name "Jarvis", not a Tajik-trained wake-word model. The wake phrase must be tested with Tajik-accented pronunciation and different microphones before enabling it by default.
+Use sherpa-onnx KeywordSpotter as the first candidate because it supports streaming, custom keyword phrases, and on-device inference. The selected upstream Zipformer KWS model is the English-only GigaSpeech 3.3M model used by the open-source Android project judejulius/jarvis. Its BPE keyword lines and score settings are adapted from that project's MIT-licensed VoiceInput.kt. It is not a Tajik-trained wake-word model; Tajik-accented pronunciation must be field-tested. The wake phrase must be tested with Tajik-accented pronunciation and different microphones before enabling it by default.
 
 The existing 264 MB Tajik Zipformer2 model is an offline command-transcription model, not a wake-word detector. Do not run the full ASR model continuously for wake-word spotting; use a separate lightweight KWS model to reduce battery and CPU use.
 
@@ -46,4 +46,4 @@ The existing 264 MB Tajik Zipformer2 model is an offline command-transcription m
 
 ## Current status
 
-The branch now contains an opt-in Android foreground microphone service, local KWS, an 8-second Tajik command-capture window, offline Tajik ASR handoff, and routing of the transcript into the existing JARVIS agent. The agent can execute only the device tools already registered in the project; other questions go to the configured Ollama endpoint. Replies are passed to Android system TTS, whose Tajik voice availability depends on the installed speech engine. The 32.9 MB KWS archive is SHA-256 verified. The KWS model is English/Chinese, not Tajik-trained; the configured English phoneme sequence for "Jarvis" must be tested with Tajik-accented speech. This code has not yet passed CI or physical-device testing.
+The branch now contains an opt-in Android foreground microphone service, local KWS, an 8-second Tajik command-capture window, offline Tajik ASR handoff, and routing of the transcript into the existing JARVIS agent. The agent can execute only the device tools already registered in the project; other questions go to the configured Ollama endpoint. Replies are passed to Android system TTS, whose Tajik voice availability depends on the installed speech engine. The 17.6 MB GigaSpeech KWS archive is SHA-256 verified. The model supports English only; the configured BPE spelling of "Jarvis" must be tested with Tajik-accented speech. This code has not yet passed CI or physical-device testing.
