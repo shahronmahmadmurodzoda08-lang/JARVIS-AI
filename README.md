@@ -5,7 +5,8 @@ A Tajik-first voice assistant for Android, with a Flutter interface and modular 
 ## Current development status
 
 - Flutter chat interface and local command parser.
-- Tajik Cyrillic wake-word aliases: `JARVIS`, `Ҷарвис`, `Джарвис`.
+- Tajik Cyrillic wake-word aliases in the local intent parser: `JARVIS`, `Ҷарвис`, `Джарвис`.
+- Opt-in Android foreground wake-word service, an 8-second command window, offline Tajik ASR handoff, and agent/TTS response wiring are implemented but still require CI and physical-device validation.
 - First offline Tajik speech-to-text implementation added with sherpa-onnx and the alphacep Zipformer2 model; CI and physical-device validation are pending.
 - Tajik ASR model is downloaded only after user confirmation (about 264 MB); it is not bundled in the APK.
 - GestureOS hand-control module is integrated as an optional, permission-backed Android feature.
@@ -24,12 +25,12 @@ The repository uses GitHub Actions. Open the Actions tab, select the latest **Bu
 5. Wait for the model to finish downloading, then speak.
 6. Review the recognized text before sending it to the assistant.
 
-The model runs locally after download. The current speech interface is push-to-talk; it does not listen continuously in the background. Tajik TTS quality depends on the Android system voice installed on the device and is not yet certified as native-quality.
+The push-to-talk path and hands-free path both use local Tajik ASR after the model is downloaded. To enable hands-free mode, tap the hearing icon in the home screen and accept the microphone/notification permissions and model download. The wake model is about 33 MB; the Tajik ASR model is about 264 MB. While enabled, Android shows a persistent foreground-service notification with a Stop button. After hearing “Jarvis”, the service captures an 8-second command window, transcribes locally, and passes the text to the JARVIS agent. Tajik TTS quality depends on the Android system voice installed on the device and is not yet certified as native-quality.
 
 ## Important limitations
 
 - Upstream model benchmark figures are not JARVIS device-test results.
-- The APK must pass CI and then be tested on a physical Android phone.
+- The APK must pass CI and then be tested on a physical Android phone. Always-on listening has not yet been verified on the target Redmi device; battery management, screen-off behavior, and Tajik-accent wake-word accuracy need field testing.
 - Device actions must be implemented as registered tools and must request confirmation for sensitive operations.
 - GestureOS requires camera permission and optional Accessibility permission enabled by the user.
 
