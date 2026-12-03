@@ -131,6 +131,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _onMicPressed() async {
+    if (_wakeServiceRunning) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Гӯшкунии заминавӣ фаъол аст. Барои истифодаи микрофони чат аввал JARVIS-ро хомӯш кунед.',
+          ),
+        ),
+      );
+      return;
+    }
     if (ref.read(settingsProvider).language == AppLanguage.tajik) {
       await _onTajikMicPressed();
       return;
@@ -346,6 +356,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _toggleWakeService() async {
     if (!_supportsWakeService || _wakeServiceBusy) return;
+    if (!_wakeServiceRunning && (_isListening || _preparingTajik)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Аввал сабти овози ҷориро анҷом диҳед, баъд гӯшкунии заминавиро фаъол кунед.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _wakeServiceBusy = true);
     try {
       if (await JarvisWakeWordService.isRunning) {
