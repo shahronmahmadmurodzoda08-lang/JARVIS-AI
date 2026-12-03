@@ -26,7 +26,7 @@ final localMemoryProvider =
 final aiProviderProvider = Provider<AiProvider>((ref) {
   final backendUrl = const String.fromEnvironment(
     'JARVIS_BACKEND_URL',
-    defaultValue: '',
+    defaultValue: 'https://jarvis-ai-api-cpge.onrender.com',
   );
   if (backendUrl.isNotEmpty) {
     return BackendAiProvider(baseUrl: backendUrl);
