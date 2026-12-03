@@ -41,7 +41,7 @@ class LocalIntentParser {
     }
     return _theme(text) ?? _language(text) ?? _speed(text) ?? _voice(text) ??
         _volume(text) ?? _battery(text) ?? _network(text) ??
-        _settingsScreen(text) ?? _deviceInfo(text);
+        _openApplication(text) ?? _settingsScreen(text) ?? _deviceInfo(text);
   }
 
   int _indexOfAny(String text, List<String> words) {
@@ -105,6 +105,11 @@ class LocalIntentParser {
   ToolCall? _network(String text) {
     if (!_hasAny(text, ['интернет', 'пайвастшавӣ', 'network', 'сеть', 'wifi', 'wi-fi', 'вай-фай'])) return null;
     return const ToolCall('getNetworkStatus');
+  }
+
+  ToolCall? _openApplication(String text) {
+    if (!_hasAny(text, ['telegram', 'телеграм'])) return null;
+    return const ToolCall('openApplication', {'app': 'telegram'});
   }
 
   ToolCall? _settingsScreen(String text) {
