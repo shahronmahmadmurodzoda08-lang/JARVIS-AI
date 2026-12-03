@@ -101,8 +101,8 @@ class JarvisWakeWordEngine {
       // BPE keyword tokenisation adapted from judejulius/jarvis VoiceInput.kt (MIT).
       // This is the matching GigaSpeech English KWS model, not the previous zh-en model.
       await keywords.writeAsString(
-        '▁HE Y ▁JA R VI S :2.0 #0.1 @HEY_JARVIS\\n'
-        '▁JA R VI S :2.0 #0.15 @JARVIS\\n',
+        '▁HE Y ▁JA R VI S :2.0 #0.1 @HEY_JARVIS\n'
+        '▁JA R VI S :2.0 #0.15 @JARVIS\n',
         flush: true,
       );
     }
