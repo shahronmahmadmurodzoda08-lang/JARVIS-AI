@@ -44,6 +44,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation(project(":gestureos"))
+}
+
 flutter {
     source = "../.."
 }
