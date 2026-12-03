@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from backend.app.model_router import GeminiModelRouter, ModelUnavailable
+from app.model_router import GeminiModelRouter, ModelUnavailable
 
 
 class FakeResponse:
