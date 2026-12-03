@@ -22,7 +22,7 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension> {
     }
     buildFeatures { viewBinding = true }
     androidResources { noCompress += "task" }
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/modelAssets"))
+    sourceSets["main"].assets.srcDir(file("$buildDir/generated/modelAssets"))
 }
 
 kotlin {
