@@ -317,12 +317,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       setState(() => _wakeServiceRunning = false);
     } else if (event == 'wake_word') {
       setState(() => _wakeServiceRunning = true);
+    } else if (event == 'command_listening') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ҷарвис бедор шуд. Қабули фармони овозӣ ҳоло марҳилаи навбатии пайвастшавӣ аст.',
-          ),
-        ),
+        const SnackBar(content: Text('JARVIS гӯш мекунад — фармонро гӯед.')),
+      );
+    } else if (event == 'command_text') {
+      final transcript = (data['text'] as String? ?? '').trim();
+      if (transcript.isNotEmpty) {
+        _textController.text = 'Ҷарвис, $transcript';
+        unawaited(_send());
+      }
+    } else if (event == 'command_empty') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Фармон нашинохта шуд. Боз «Ҷарвис» гӯед.')),
+      );
+    } else if (event == 'command_error') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Хатои коркарди фармон: ${data['message'] ?? 'номаълум'}')),
       );
     } else if (event == 'wake_error') {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -345,7 +356,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           builder: (dialogContext) => AlertDialog(
             title: const Text('Фаъол кардани JARVIS'),
             content: const Text(
-              'Барои шинохтани калимаи «Ҷарвис» модели тақрибан 33 MB боргирӣ мешавад. '
+              'Модели бедоркунӣ тақрибан 33 MB ва модели шинохти тоҷикӣ тақрибан 264 MB аст. '
+              'Агар модели тоҷикӣ ҳанӯз боргирӣ нашуда бошад, ҳоло бо иҷозати шумо боргирӣ мешавад. '
               'Микрофон дар пасзамина фаъол мемонад ва огоҳиномаи доимӣ нишон дода мешавад. '
               'Овози муҳит ба сервер фиристода намешавад. Барои қатъ кардан тугмаи «Хомӯш»-ро '
               'дар огоҳинома ё ҳамин тугмаро истифода баред. Модели бедоркунӣ англисӣ/чинӣ аст; '
@@ -364,6 +376,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         );
         if (accepted != true || !mounted) return;
+
+        if (!_tajikSpeech.isReady) {
+          final downloader = TajikSpeechEngine();
+          setState(() {
+            _preparingTajik = true;
+            _voiceStatus = 'Модели шинохти тоҷикӣ боргирӣ мешавад...';
+            _voiceProgress = 0;
+          });
+          try {
+            await downloader.prepare(
+              onProgress: (file, received, total) {
+                if (!mounted) return;
+                setState(() {
+                  _voiceStatus = 'Боргирии модели тоҷикӣ: $file';
+                  _voiceProgress = total > 0
+                      ? (received / total).clamp(0.0, 1.0)
+                      : null;
+                });
+              },
+            );
+          } finally {
+            await downloader.dispose();
+            if (mounted) {
+              setState(() {
+                _preparingTajik = false;
+                _voiceStatus = null;
+                _voiceProgress = null;
+              });
+            }
+          }
+        }
         await JarvisWakeWordService.start();
       }
     } catch (error) {
