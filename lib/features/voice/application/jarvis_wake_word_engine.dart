@@ -9,22 +9,22 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 /// Lightweight, local wake-word detector for the spoken name "Jarvis".
 ///
-/// The upstream bilingual KWS model is English/Chinese, not Tajik-trained.
-/// "Jarvis" is supplied as its English phoneme sequence and must be field-tested
+/// The upstream KWS model is English-only, not Tajik-trained.
+/// "Jarvis" is supplied as the upstream English BPE token sequence and must be field-tested
 /// with Tajik-accented speech before this detector can be treated as reliable.
 class JarvisWakeWordEngine {
   static const _archiveUrl =
       'https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/'
-      'sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2';
+      'sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2';
   static const _archiveSha256 =
-      '68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6';
+      'f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a';
 
   static const _encoderName =
-      'encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx';
+      'encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx';
   static const _decoderName =
-      'decoder-epoch-13-avg-2-chunk-16-left-64.onnx';
+      'decoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx';
   static const _joinerName =
-      'joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx';
+      'joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx';
 
   sherpa.KeywordSpotter? _spotter;
   sherpa.OnlineStream? _stream;
@@ -37,7 +37,7 @@ class JarvisWakeWordEngine {
     if (isReady) return;
 
     final support = await getApplicationSupportDirectory();
-    final modelDir = Directory('${support.path}/models/jarvis-kws-zh-en');
+    final modelDir = Directory('${support.path}/models/jarvis-kws-gigaspeech-en');
     await modelDir.create(recursive: true);
 
     final encoder = File('${modelDir.path}/encoder.onnx');
@@ -98,9 +98,13 @@ class JarvisWakeWordEngine {
         );
       }
 
-      // CMU-style English phonemes for "Jarvis". The model's English branch
-      // uses phone tokens; the returned label is JARVIS.
-      await keywords.writeAsString('JH AA1 R V IH0 S @JARVIS\n', flush: true);
+      // BPE keyword tokenisation adapted from judejulius/jarvis VoiceInput.kt (MIT).
+      // This is the matching GigaSpeech English KWS model, not the previous zh-en model.
+      await keywords.writeAsString(
+        '▁HE Y ▁JA R VI S :2.0 #0.1 @HEY_JARVIS\\n'
+        '▁JA R VI S :2.0 #0.15 @JARVIS\\n',
+        flush: true,
+      );
     }
 
     sherpa.initBindings();
@@ -114,7 +118,8 @@ class JarvisWakeWordEngine {
       numThreads: 1,
       provider: 'cpu',
       debug: false,
-      modelingUnit: 'cjkchar',
+      modelType: 'zipformer2',
+      modelingUnit: 'bpe',
     );
 
     _spotter = sherpa.KeywordSpotter(
@@ -122,8 +127,8 @@ class JarvisWakeWordEngine {
         feat: const sherpa.FeatureConfig(sampleRate: 16000, featureDim: 80),
         model: model,
         keywordsFile: keywords.path,
-        keywordsScore: 1.0,
-        keywordsThreshold: 0.25,
+        keywordsScore: 2.0,
+        keywordsThreshold: 0.1,
       ),
     );
     _stream = _spotter!.createStream();
