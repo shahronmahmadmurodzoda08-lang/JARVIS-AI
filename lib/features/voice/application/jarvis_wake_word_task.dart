@@ -24,9 +24,9 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
     try {
-      FlutterForegroundTask.updateService(
+      await FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI',
-        notificationText: 'Модели бедоркунӣ омода мешаванд...',
+        notificationText: 'Модели бедоркунӣ омода мешавад...',
       );
       await _engine.prepare();
       _recorder = AudioRecorder();
@@ -45,7 +45,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
         'event': 'wake_error',
         'message': error.toString(),
       });
-      FlutterForegroundTask.updateService(
+      await FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI',
         notificationText: 'Оғози гӯшкунӣ ноком шуд. Барномаро кушоед.',
       );
@@ -75,10 +75,10 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
           'event': 'wake_error',
           'message': error.toString(),
         });
-        FlutterForegroundTask.updateService(
+        unawaited(FlutterForegroundTask.updateService(
           notificationTitle: 'JARVIS AI',
           notificationText: 'Хатои микрофон. Барои қатъ кардан ламс кунед.',
-        );
+        ));
       },
     );
   }
@@ -108,7 +108,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       _audioSubscription = null;
       await _recorder?.stop();
 
-      FlutterForegroundTask.updateService(
+      await FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI бедор шуд',
         notificationText: 'Фармонро гӯед...',
       );
@@ -123,7 +123,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       await commandEngine.prepare();
       await commandEngine.startRecording();
       FlutterForegroundTask.sendDataToMain({'event': 'command_listening'});
-      FlutterForegroundTask.updateService(
+      await FlutterForegroundTask.updateService(
         notificationTitle: 'JARVIS AI гӯш мекунад',
         notificationText: 'Фармонро дар давоми 8 сония гӯед',
       );
@@ -134,7 +134,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       final transcript = await commandEngine.stopAndTranscribe();
       if (transcript.isEmpty) {
         FlutterForegroundTask.sendDataToMain({'event': 'command_empty'});
-        FlutterForegroundTask.updateService(
+        await FlutterForegroundTask.updateService(
           notificationTitle: 'JARVIS AI фаъол аст',
           notificationText: 'Калимаи «Ҷарвис»-ро интизор аст',
         );
@@ -143,7 +143,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
           'event': 'command_text',
           'text': transcript,
         });
-        FlutterForegroundTask.updateService(
+        await FlutterForegroundTask.updateService(
           notificationTitle: 'JARVIS AI фармон гирифт',
           notificationText: 'Фармон коркард мешавад...',
         );
@@ -163,7 +163,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
       if (!_stopping) {
         try {
           await _startWakeStream();
-          FlutterForegroundTask.updateService(
+          await FlutterForegroundTask.updateService(
             notificationTitle: 'JARVIS AI фаъол аст',
             notificationText: 'Калимаи «Ҷарвис»-ро интизор аст',
           );
@@ -185,7 +185,7 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
   @override
   void onReceiveData(Object data) {
     if (data == 'stop') {
-      FlutterForegroundTask.stopService();
+      unawaited(FlutterForegroundTask.stopService());
     }
   }
 
@@ -203,7 +203,9 @@ class JarvisWakeWordTaskHandler extends TaskHandler {
     _audioSubscription = null;
     final activeCommandEngine = _commandEngine;
     _commandEngine = null;
-    await activeCommandEngine?.dispose();
+    try {
+      await activeCommandEngine?.dispose();
+    } catch (_) {}
     if (_recorder != null) {
       await _recorder!.stop();
       await _recorder!.dispose();
