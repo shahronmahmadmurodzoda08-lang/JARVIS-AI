@@ -43,6 +43,18 @@ void main() {
       expect(call?.name, 'getDeviceInfo');
     });
 
+    test('Telegram launch', () {
+      final call = parser.parse('JARVIS, Telegram-ро кушо');
+      expect(call?.name, 'openApplication');
+      expect(call?.args['app'], 'telegram');
+    });
+
+    test('WhatsApp launch', () {
+      final call = parser.parse('JARVIS, WhatsApp-ро кушо');
+      expect(call?.name, 'openApplication');
+      expect(call?.args['app'], 'whatsapp');
+    });
+
     test('phone settings', () {
       final call = parser.parse('JARVIS, танзимоти телефонро кушо');
       expect(call?.name, 'openSystemSettings');
@@ -86,6 +98,20 @@ void main() {
       expect(bridge.lastArgs['percent'], 50);
       expect(reply.isAction, isTrue);
       expect(reply.text, contains('50%'));
+    });
+
+    test('Telegram command calls the Android launcher', () async {
+      final bridge = FakePlatformBridge();
+      final container = containerWith(bridge);
+
+      final reply = await container
+          .read(agentProvider)
+          .handle('JARVIS, Telegram-ро кушо');
+
+      expect(bridge.calls, ['openApplication']);
+      expect(bridge.lastArgs['app'], 'telegram');
+      expect(reply.isAction, isTrue);
+      expect(reply.text, contains('telegram'));
     });
 
     test('battery command reads the platform answer', () async {
