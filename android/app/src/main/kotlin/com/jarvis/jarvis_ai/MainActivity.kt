@@ -52,6 +52,14 @@ class MainActivity : FlutterActivity() {
             }
             "getDeviceInfo" -> result.success(deviceInfo())
             "getNetworkStatus" -> result.success(networkStatus())
+            "openApplication" -> {
+                val app = call.argument<String>("app")
+                if (app == null) {
+                    result.error("bad_args", "app is required", null)
+                } else {
+                    openAllowedApplication(app, result)
+                }
+            }
             "openSystemSettings" -> {
                 openSystemSettings()
                 result.success(null)
@@ -121,6 +129,29 @@ class MainActivity : FlutterActivity() {
             else -> "other"
         }
         return mapOf("connected" to connected, "type" to type)
+    }
+
+    private fun openAllowedApplication(app: String, result: MethodChannel.Result) {
+        val packages = mapOf(
+            "telegram" to "org.telegram.messenger",
+            "whatsapp" to "com.whatsapp",
+            "youtube" to "com.google.android.youtube",
+            "chrome" to "com.android.chrome",
+            "instagram" to "com.instagram.android"
+        )
+        val targetPackage = packages[app]
+        if (targetPackage == null) {
+            result.error("unsupported_app", "This app is not in the JARVIS allow-list.", null)
+            return
+        }
+        val launchIntent = packageManager.getLaunchIntentForPackage(targetPackage)
+        if (launchIntent == null) {
+            result.error("app_not_found", "Барномаи $app дар телефон насб нашудааст.", null)
+            return
+        }
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launchIntent)
+        result.success(mapOf("opened" to app))
     }
 
     private fun openSystemSettings() {
