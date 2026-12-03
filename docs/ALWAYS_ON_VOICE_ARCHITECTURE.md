@@ -11,7 +11,7 @@ JARVIS is a phone-wide voice assistant, not a chat-only app. The chat screen is 
 3. A small, local wake-word detector listens for the configured phrase (initial phrase: "Ҷарвис" / "Jarvis").
 4. When detected, JARVIS updates its persistent notification and starts an 8-second command-capture window.
 5. Tajik speech is transcribed locally with the existing sherpa-onnx Tajik Zipformer2 model.
-6. The local intent router executes only supported, permissioned actions. General questions may be sent to the configured AI endpoint only when online mode is enabled.
+6. The local intent router executes only supported local tools. If no local tool matches, the recognized transcript is sent to the configured Ollama endpoint; ambient audio remains on-device.
 7. Sensitive actions (calls, messages, changing security settings, location sharing, payments, deleting data) require an explicit confirmation step.
 8. The assistant returns to wake-word standby after the conversation timeout or an explicit stop command.
 
