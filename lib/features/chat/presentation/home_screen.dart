@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,11 +40,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _wakeServiceRunning = false;
   bool _wakeServiceBusy = false;
 
+  bool get _supportsWakeService =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   @override
   void initState() {
     super.initState();
-    FlutterForegroundTask.addTaskDataCallback(_onWakeServiceData);
-    unawaited(_refreshWakeServiceStatus());
+    if (_supportsWakeService) {
+      FlutterForegroundTask.addTaskDataCallback(_onWakeServiceData);
+      unawaited(_refreshWakeServiceStatus());
+    }
     if (ref.read(settingsProvider).language != AppLanguage.tajik) {
       _initializeSpeech();
     }
@@ -79,7 +85,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
-    FlutterForegroundTask.removeTaskDataCallback(_onWakeServiceData);
+    if (_supportsWakeService) {
+      FlutterForegroundTask.removeTaskDataCallback(_onWakeServiceData);
+    }
     _speech.stop();
     _tts.stop();
     unawaited(_tajikSpeech.dispose());
@@ -294,6 +302,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 
   Future<void> _refreshWakeServiceStatus() async {
+    if (!_supportsWakeService) return;
     final running = await JarvisWakeWordService.isRunning;
     if (mounted) setState(() => _wakeServiceRunning = running);
   }
@@ -326,7 +335,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _toggleWakeService() async {
-    if (_wakeServiceBusy) return;
+    if (!_supportsWakeService || _wakeServiceBusy) return;
     setState(() => _wakeServiceBusy = true);
     try {
       if (await JarvisWakeWordService.isRunning) {
@@ -408,7 +417,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.appName),
         actions: [
-          IconButton(
+          if (_supportsWakeService)
+            IconButton(
             tooltip: _wakeServiceRunning
                 ? 'Хомӯш кардани гӯшкунии JARVIS'
                 : 'Фаъол кардани гӯшкунии JARVIS',
