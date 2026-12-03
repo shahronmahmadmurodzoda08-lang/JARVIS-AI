@@ -10,6 +10,17 @@ void main() {
     expect(call?.args['mode'], 'dark');
   });
 
+  test('Tajik Cyrillic wake word is recognized', () {
+    final call = parser.parse('Ҷарвис, забонро ба русӣ иваз кун');
+    expect(call?.name, 'changeLanguage');
+    expect(call?.args['language'], 'russian');
+  });
+
+  test('Tajik spoken volume command is recognized', () {
+    final call = parser.parse('Ҷарвис, садоро нишон деҳ');
+    expect(call?.name, 'getVolume');
+  });
+
   test('command without wake word is not executed', () {
     expect(parser.parse('theme dark кун'), isNull);
   });
