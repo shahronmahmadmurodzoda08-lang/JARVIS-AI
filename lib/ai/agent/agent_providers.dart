@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jarvis_ai/ai/agent/jarvis_agent.dart';
 import 'package:jarvis_ai/ai/intent/local_intent_parser.dart';
-import 'package:jarvis_ai/ai/provider/ai_provider.dart';
 import 'package:jarvis_ai/ai/provider/ollama_ai_provider.dart';
 import 'package:jarvis_ai/ai/tools/jarvis_tool.dart';
 import 'package:jarvis_ai/ai/tools/settings_tools.dart';
