@@ -7,6 +7,7 @@ import 'jarvis_wake_word_task.dart';
 
 class JarvisWakeWordServiceImpl {
   static void initialize() {
+    if (!Platform.isAndroid) return;
     FlutterForegroundTask.initCommunicationPort();
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
