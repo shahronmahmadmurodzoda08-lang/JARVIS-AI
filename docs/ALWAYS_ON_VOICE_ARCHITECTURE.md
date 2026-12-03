@@ -28,7 +28,7 @@ JARVIS is a phone-wide voice assistant, not a chat-only app. The chat screen is 
 
 ## Wake-word model decision
 
-Use sherpa-onnx KeywordSpotter as the first candidate because it supports streaming, custom keyword phrases, and on-device inference. The upstream GigaSpeech Zipformer KWS model is English-only; it is a small candidate for the spoken name "Jarvis", not a validated Tajik-language model. The wake phrase must be tested with Tajik-accented pronunciation and different microphones before enabling it by default.
+Use sherpa-onnx KeywordSpotter as the first candidate because it supports streaming, custom keyword phrases, and on-device inference. The selected upstream Zipformer KWS model is bilingual Chinese/English. It is configured with the English phoneme sequence for the spoken name "Jarvis", not a Tajik-trained wake-word model. The wake phrase must be tested with Tajik-accented pronunciation and different microphones before enabling it by default.
 
 The existing 264 MB Tajik Zipformer2 model is an offline command-transcription model, not a wake-word detector. Do not run the full ASR model continuously for wake-word spotting; use a separate lightweight KWS model to reduce battery and CPU use.
 
