@@ -81,12 +81,17 @@ def test_chat_uses_phone_memory_as_facts(monkeypatch):
     monkeypatch.setattr(main, "memory", FakeMemory())
     monkeypatch.setattr(main, "online_model", FakeModel())
 
-    response = main.chat(main.ChatRequest(
-        message="Ман кадом забонро меомӯзам?",
-        session_id="test-session-123",
-        mode="online",
-        memory=["Ман забони англисиро меомӯзам."],
-    ))
+    from types import SimpleNamespace
+
+    response = main.chat(
+        main.ChatRequest(
+            message="Ман кадом забонро меомӯзам?",
+            session_id="test-session-123",
+            mode="online",
+            memory=["Ман забони англисиро меомӯзам."],
+        ),
+        SimpleNamespace(client=SimpleNamespace(host="127.0.0.1")),
+    )
 
     assert response.reply == "Ман ёддошти шуморо фаҳмидам."
     assert "Ман забони англисиро меомӯзам." in captured["messages"][0]["content"]
