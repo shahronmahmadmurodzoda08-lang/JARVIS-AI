@@ -111,7 +111,6 @@ class JarvisWakeWordEngine {
       tokens: tokens.path,
       numThreads: 1,
       provider: 'cpu',
-      modelType: 'zipformer2',
     );
 
     _spotter = sherpa.KeywordSpotter(
