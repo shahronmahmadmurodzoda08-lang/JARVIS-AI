@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Iterable
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "data" / "jarvis.sqlite3"
+MAX_MESSAGES_PER_SESSION = 40
 
 
 class MemoryStore:
@@ -48,6 +49,17 @@ class MemoryStore:
             db.execute(
                 "INSERT INTO messages(session_id, role, content) VALUES (?, ?, ?)",
                 (session_id, role, content),
+            )
+            db.execute(
+                """
+                DELETE FROM messages
+                WHERE session_id = ? AND id NOT IN (
+                    SELECT id FROM messages
+                    WHERE session_id = ?
+                    ORDER BY id DESC LIMIT ?
+                )
+                """,
+                (session_id, session_id, MAX_MESSAGES_PER_SESSION),
             )
 
     def recent(self, session_id: str, limit: int = 12) -> list[dict[str, str]]:
