@@ -6,7 +6,7 @@ A Tajik-first voice assistant for Android, with a Flutter interface and modular 
 
 - Flutter chat interface and local command parser.
 - Tajik Cyrillic wake-word aliases: `JARVIS`, `Ҷарвис`, `Джарвис`.
-- Offline Tajik speech-to-text engine using sherpa-onnx and the alphacep Zipformer2 model.
+- First offline Tajik speech-to-text implementation added with sherpa-onnx and the alphacep Zipformer2 model; CI and physical-device validation are pending.
 - Tajik ASR model is downloaded only after user confirmation (about 264 MB); it is not bundled in the APK.
 - GestureOS hand-control module is integrated as an optional, permission-backed Android feature.
 - AI conversation currently requires the configured Ollama endpoint; local device commands do not require that AI endpoint when their tools are available.
