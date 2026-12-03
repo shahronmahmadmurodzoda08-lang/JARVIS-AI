@@ -9,12 +9,23 @@ from time import monotonic
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .memory_store import MemoryStore
 from .model_router import GeminiModelRouter, LocalModelRouter, ModelUnavailable
 
 app = FastAPI(title="JARVIS AI Backend", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://shahronmahmadmurodzoda08-lang.github.io",
+        "http://localhost:3000",
+        "http://localhost:5000",
+    ],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
 memory = MemoryStore(os.getenv("JARVIS_DB_PATH", "backend/data/jarvis.sqlite3"))
 offline_model = LocalModelRouter()
 online_model = GeminiModelRouter()
