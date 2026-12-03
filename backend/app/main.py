@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import os
 import re
+from collections import deque
+from threading import Lock
+from time import monotonic
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .memory_store import MemoryStore
@@ -15,6 +18,30 @@ app = FastAPI(title="JARVIS AI Backend", version="0.2.0")
 memory = MemoryStore(os.getenv("JARVIS_DB_PATH", "backend/data/jarvis.sqlite3"))
 offline_model = LocalModelRouter()
 online_model = GeminiModelRouter()
+_rate_lock = Lock()
+_rate_buckets: dict[str, deque[float]] = {}
+_RATE_WINDOW_SECONDS = 60.0
+_RATE_LIMIT = 20
+
+
+def enforce_rate_limit(client_id: str) -> None:
+    now = monotonic()
+    with _rate_lock:
+        stale = [
+            key for key, bucket in _rate_buckets.items()
+            if not bucket or now - bucket[-1] >= _RATE_WINDOW_SECONDS
+        ]
+        for key in stale:
+            _rate_buckets.pop(key, None)
+        bucket = _rate_buckets.setdefault(client_id, deque())
+        while bucket and now - bucket[0] >= _RATE_WINDOW_SECONDS:
+            bucket.popleft()
+        if len(bucket) >= _RATE_LIMIT:
+            raise HTTPException(
+                status_code=429,
+                detail="Дархости зиёд. Як дақиқа интизор шав ва боз кӯшиш кун.",
+            )
+        bucket.append(now)
 
 SYSTEM_PROMPT = (
     "You are JARVIS AI, a precise multilingual personal assistant. "
@@ -55,7 +82,9 @@ def health() -> dict[str, object]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(payload: ChatRequest) -> ChatResponse:
+def chat(payload: ChatRequest, request: Request) -> ChatResponse:
+    client_id = request.client.host if request.client else 'unknown'
+    enforce_rate_limit(client_id)
     session_id = re.sub(r"[^a-zA-Z0-9_.:-]", "_", payload.session_id)
     history = memory.recent(session_id)
     system_prompt = SYSTEM_PROMPT
