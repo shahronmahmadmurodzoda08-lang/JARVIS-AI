@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -204,6 +205,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.appName),
         actions: [
+          IconButton(
+            tooltip: 'Идоракунии даст',
+            icon: const Icon(Icons.gesture),
+            onPressed: () async {
+              try {
+                await const MethodChannel('com.jarvis.jarvis_ai/tools')
+                    .invokeMethod<void>('openGestureControl');
+              } on PlatformException {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Модули идоракунии даст дастрас нест.'),
+                  ),
+                );
+              }
+            },
+          ),
           IconButton(
             tooltip: AppStrings.settings,
             icon: const Icon(Icons.settings),
