@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../core/constants/app_strings.dart';
@@ -21,6 +22,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _textController = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
 
   bool _speechAvailable = false;
   bool _isListening = false;
@@ -62,16 +64,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
     _textController.dispose();
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
-    ref.read(chatProvider.notifier).sendText(text);
     _textController.clear();
+    await ref.read(chatProvider.notifier).sendText(text);
+    if (!mounted) return;
+
+    final messages = ref.read(chatProvider);
+    if (messages.isNotEmpty &&
+        messages.last.author == MessageAuthor.jarvis) {
+      await _speak(messages.last.text);
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    final settings = ref.read(settingsProvider);
+    try {
+      await _tts.setLanguage(_localeFor(settings.language));
+      await _tts.setSpeechRate(settings.speechSpeed);
+      await _tts.setPitch(
+        settings.voice == VoiceType.female ? 1.15 : 0.9,
+      );
+      await _tts.speak(text);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Синтези овоз дастрас нест. Забони интихобшудаи TTS-ро санҷ.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _onMicPressed() async {
