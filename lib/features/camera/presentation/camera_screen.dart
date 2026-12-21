@@ -104,8 +104,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   Future<void> _toggleFlash() async {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
-    final modes = await controller.getFlashMode();
-    final next = modes == FlashMode.off ? FlashMode.torch : FlashMode.off;
+    final next = _flashMode == FlashMode.off ? FlashMode.torch : FlashMode.off;
     try {
       await controller.setFlashMode(next);
       if (mounted) setState(() => _flashMode = next);
