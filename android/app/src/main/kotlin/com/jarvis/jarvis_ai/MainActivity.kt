@@ -51,6 +51,23 @@ class MainActivity : FlutterActivity() {
             }
             "getDeviceInfo" -> result.success(deviceInfo())
             "getNetworkStatus" -> result.success(networkStatus())
+            "showFloatingOrb" -> {
+                if (!Settings.canDrawOverlays(this)) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                    result.success(mapOf("permissionRequired" to true))
+                } else {
+                    startService(Intent(this, FloatingOrbService::class.java).setAction(FloatingOrbService.ACTION_SHOW))
+                    result.success(mapOf("permissionRequired" to false))
+                }
+            }
+            "hideFloatingOrb" -> {
+                stopService(Intent(this, FloatingOrbService::class.java))
+                result.success(null)
+            }
             "openSystemSettings" -> {
                 openSystemSettings()
                 result.success(null)
