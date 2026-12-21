@@ -174,6 +174,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: const Text(AppStrings.appName),
         actions: [
           IconButton(
+            tooltip: 'Камера',
+            icon: const Icon(Icons.camera_alt_outlined),
+            onPressed: () => context.push('/camera'),
+          ),
+          IconButton(
             tooltip: AppStrings.settings,
             icon: const Icon(Icons.settings),
             onPressed: () => context.push('/settings'),
