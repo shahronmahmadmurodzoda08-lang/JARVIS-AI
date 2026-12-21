@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -64,6 +65,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _speech.stop();
     _textController.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleFloatingOrb() async {
+    try {
+      final result = await const MethodChannel('com.jarvis.jarvis_ai/tools')
+          .invokeMapMethod<String, Object?>('showFloatingOrb');
+      if (!mounted) return;
+      final needsPermission = result?['permissionRequired'] == true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(needsPermission
+              ? 'Иҷозати намоиш болои барномаҳои дигарро фаъол кунед, баъд тугмаро боз пахш кунед.'
+              : 'Orb-и шинокунандаи JARVIS фаъол шуд. Барои пинҳон кардан барномаро аз танзимот қатъ кунед.'),
+        ),
+      );
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Orb-и шинокунанда дар ин дастгоҳ дастрас нест.')),
+      );
+    }
   }
 
   void _send() {
@@ -173,6 +195,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.appName),
         actions: [
+          IconButton(
+            tooltip: 'Orb-и шинокунанда',
+            icon: const Icon(Icons.bubble_chart_outlined),
+            onPressed: _toggleFloatingOrb,
+          ),
+          IconButton(
+            tooltip: 'Камера',
+            icon: const Icon(Icons.camera_alt_outlined),
+            onPressed: () => context.push('/camera'),
+          ),
           IconButton(
             tooltip: AppStrings.settings,
             icon: const Icon(Icons.settings),
