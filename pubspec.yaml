@@ -19,6 +19,7 @@ dependencies:
   http: ^1.6.0
   path_provider: ^2.1.6
   record: ^6.2.1
+  camera: ^0.11.1
   sherpa_onnx: ^1.13.8
 
 dev_dependencies:
