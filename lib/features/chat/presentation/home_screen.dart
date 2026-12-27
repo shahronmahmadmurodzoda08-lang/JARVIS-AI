@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -21,6 +23,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _textController = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
 
   bool _speechAvailable = false;
   bool _isListening = false;
@@ -29,6 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _initializeSpeech();
+    _initializeTts();
   }
 
   Future<void> _initializeSpeech() async {
@@ -59,19 +63,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _initializeTts() async {
+    await _tts.awaitSpeakCompletion(true);
+  }
+
+  Future<void> _speakReply(String text) async {
+    final settings = ref.read(settingsProvider);
+    try {
+      await _tts.setSpeechRate(settings.speechSpeed);
+      await _tts.setPitch(settings.voice == VoiceType.male ? 0.85 : 1.1);
+      try {
+        await _tts.setLanguage(_localeFor(settings.language));
+      } catch (_) {
+        await _tts.setLanguage('en-US');
+      }
+      await _tts.speak(text);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Синтези овоз дар ин забон дастрас нест.')),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
     _textController.dispose();
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _toggleFloatingOrb() async {
+    try {
+      final result = await const MethodChannel('com.jarvis.jarvis_ai/tools')
+          .invokeMapMethod<String, Object?>('showFloatingOrb');
+      if (!mounted) return;
+      final needsPermission = result?['permissionRequired'] == true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(needsPermission
+              ? 'Иҷозати намоиш болои барномаҳои дигарро фаъол кунед, баъд тугмаро боз пахш кунед.'
+              : 'Orb-и шинокунандаи JARVIS фаъол шуд. Барои пинҳон кардан барномаро аз танзимот қатъ кунед.'),
+        ),
+      );
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Orb-и шинокунанда дар ин дастгоҳ дастрас нест.')),
+      );
+    }
+  }
+
+  Future<void> _send() async {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
-    ref.read(chatProvider.notifier).sendText(text);
     _textController.clear();
+    await ref.read(chatProvider.notifier).sendText(text);
+    if (!mounted) return;
+    final messages = ref.read(chatProvider);
+    if (messages.isNotEmpty && messages.last.author == MessageAuthor.jarvis) {
+      await _speakReply(messages.last.text);
+    }
   }
 
   Future<void> _onMicPressed() async {
@@ -120,6 +175,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _textController.selection = TextSelection.collapsed(
             offset: _textController.text.length,
           );
+          if (result.finalResult) {
+            final recognized = result.recognizedWords.trim();
+            setState(() => _isListening = false);
+            if (recognized.isNotEmpty) {
+              Future<void>.delayed(const Duration(milliseconds: 200), () async {
+                if (!mounted) return;
+                await _send();
+              });
+            }
+          }
         },
       );
 
@@ -173,6 +238,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.appName),
         actions: [
+          IconButton(
+            tooltip: 'Orb-и шинокунанда',
+            icon: const Icon(Icons.bubble_chart_outlined),
+            onPressed: _toggleFloatingOrb,
+          ),
+          IconButton(
+            tooltip: 'Камера',
+            icon: const Icon(Icons.camera_alt_outlined),
+            onPressed: () => context.push('/camera'),
+          ),
           IconButton(
             tooltip: AppStrings.settings,
             icon: const Icon(Icons.settings),

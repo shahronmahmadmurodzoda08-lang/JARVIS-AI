@@ -32,6 +32,23 @@ void main() {
     expect(call?.args['delta'], -0.1);
   });
 
+  test('opens WhatsApp only for an explicit wake-word command', () {
+    final call = parser.parse('JARVIS, WhatsApp кушо');
+    expect(call?.name, 'openApp');
+    expect(call?.args['app'], 'whatsapp');
+  });
+
+  test('creates an SMS draft from dictated text', () {
+    final call = parser.parse('JARVIS, SMS ба +992900000000 навис: Салом, чӣ хабар?');
+    expect(call?.name, 'composeSms');
+    expect(call?.args['phone'], '+992900000000');
+    expect(call?.args['message'], 'Салом, чӣ хабар?');
+  });
+
+  test('does not open apps without wake word', () {
+    expect(parser.parse('WhatsApp кушо'), isNull);
+  });
+
   test('a question is conversation, not an action', () {
     expect(parser.parse('WhatsApp чист?'), isNull);
     expect(parser.parse('theme чист?'), isNull);

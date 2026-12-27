@@ -27,7 +27,6 @@ class TajikSpeechEngine {
 
   StreamSubscription<Uint8List>? _audioSubscription;
   sherpa.OfflineRecognizer? _recognizer;
-  Directory? _modelDirectory;
   bool _recording = false;
 
   bool get isRecording => _recording;
@@ -77,14 +76,13 @@ class TajikSpeechEngine {
       modelType: 'zipformer2',
     );
 
-    _recognizer = await sherpa.OfflineRecognizer.createAsync(
+    _recognizer = sherpa.OfflineRecognizer(
       sherpa.OfflineRecognizerConfig(
         model: model,
         feat: const sherpa.FeatureConfig(sampleRate: 16000, featureDim: 80),
         decodingMethod: 'greedy_search',
       ),
     );
-    _modelDirectory = directory;
   }
 
   Future<void> _ensureModelFile({
@@ -138,7 +136,7 @@ class TajikSpeechEngine {
     try {
       await for (final chunk in response.stream) {
         sink.add(chunk);
-        received += chunk.length;
+        received += chunk.length.toInt();
         onProgress?.call(received, total);
       }
       await sink.flush();

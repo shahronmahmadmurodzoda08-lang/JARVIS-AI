@@ -3,6 +3,7 @@ package com.jarvis.jarvis_ai
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.provider.Telephony
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -51,6 +52,49 @@ class MainActivity : FlutterActivity() {
             }
             "getDeviceInfo" -> result.success(deviceInfo())
             "getNetworkStatus" -> result.success(networkStatus())
+            "showFloatingOrb" -> {
+                if (!Settings.canDrawOverlays(this)) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                    result.success(mapOf("permissionRequired" to true))
+                } else {
+                    startService(Intent(this, FloatingOrbService::class.java).setAction(FloatingOrbService.ACTION_SHOW))
+                    result.success(mapOf("permissionRequired" to false))
+                }
+            }
+            "hideFloatingOrb" -> {
+                stopService(Intent(this, FloatingOrbService::class.java))
+                result.success(null)
+            }
+            "openApp" -> {
+                val app = call.argument<String>("app")
+                if (app.isNullOrBlank()) {
+                    result.error("bad_args", "app is required", null)
+                } else {
+                    openAllowedApp(app, result)
+                }
+            }
+            "composeSms" -> {
+                val phone = call.argument<String>("phone") ?: ""
+                val message = call.argument<String>("message") ?: ""
+                if (message.isBlank()) {
+                    result.error("bad_args", "message is required", null)
+                } else {
+                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("smsto:${Uri.encode(phone)}")
+                        putExtra("sms_body", message)
+                    }
+                    if (intent.resolveActivity(packageManager) != null) {
+                        startActivity(intent)
+                        result.success(mapOf("opened" to true))
+                    } else {
+                        result.error("no_sms_app", "No SMS app is available", null)
+                    }
+                }
+            }
             "openSystemSettings" -> {
                 openSystemSettings()
                 result.success(null)
@@ -61,6 +105,31 @@ class MainActivity : FlutterActivity() {
             }
             else -> result.notImplemented()
         }
+    }
+
+    private fun openAllowedApp(app: String, result: MethodChannel.Result) {
+        val packages = mapOf(
+            "whatsapp" to "com.whatsapp",
+            "telegram" to "org.telegram.messenger",
+            "instagram" to "com.instagram.android",
+            "chrome" to "com.android.chrome",
+            "youtube" to "com.google.android.youtube",
+            "gmail" to "com.google.android.gm",
+            "settings" to "com.android.settings"
+        )
+        val packageName = packages[app.lowercase()]
+        if (packageName == null) {
+            result.error("unsupported_app", "This app is not in the allowed app list", null)
+            return
+        }
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        if (launch == null) {
+            result.error("app_not_installed", "The requested app is not installed", null)
+            return
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launch)
+        result.success(mapOf("opened" to true, "app" to app))
     }
 
     private fun batteryStatus(): Map<String, Any> {
