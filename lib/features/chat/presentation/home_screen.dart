@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -22,6 +23,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _textController = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
 
   bool _speechAvailable = false;
   bool _isListening = false;
@@ -30,6 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _initializeSpeech();
+    _initializeTts();
   }
 
   Future<void> _initializeSpeech() async {
@@ -60,9 +63,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _initializeTts() async {
+    await _tts.awaitSpeakCompletion(true);
+  }
+
+  Future<void> _speakReply(String text) async {
+    final settings = ref.read(settingsProvider);
+    await _tts.setSpeechRate(settings.speechSpeed);
+    await _tts.setPitch(settings.voice == VoiceType.male ? 0.85 : 1.1);
+    await _tts.setLanguage(_localeFor(settings.language));
+    await _tts.speak(text);
+  }
+
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
     _textController.dispose();
     super.dispose();
   }
@@ -88,12 +104,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
-    ref.read(chatProvider.notifier).sendText(text);
     _textController.clear();
+    await ref.read(chatProvider.notifier).sendText(text);
+    if (!mounted) return;
+    final messages = ref.read(chatProvider);
+    if (messages.isNotEmpty && messages.last.author == MessageAuthor.jarvis) {
+      await _speakReply(messages.last.text);
+    }
   }
 
   Future<void> _onMicPressed() async {
