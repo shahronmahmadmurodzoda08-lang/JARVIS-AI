@@ -175,17 +175,12 @@ class LocalIntentParser {
   ToolCall? _composeSms(String text) {
     if (!_hasAny(text, ['sms', 'смс', 'паём', 'сообщени', 'message'])) return null;
     if (!_hasAny(text, ['навис', 'нависед', 'пиши', 'напиши', 'созда', 'compose', 'draft'])) return null;
-    final match = RegExp(r'\\+?[0-9][0-9() -]{5,}[0-9]').firstMatch(text);
+    final match = RegExp(r'\+?[0-9][0-9() -]{5,}[0-9]').firstMatch(text);
     final phone = match?.group(0)?.replaceAll(RegExp(r'[^+0-9]'), '') ?? '';
     final separator = text.indexOf(':');
     var message = separator >= 0 ? text.substring(separator + 1).trim() : '';
     if (message.isEmpty) {
-      final marker = RegExp(r'(?:паём|сообщение|sms|смс)\\s+(?:ба|на|to)\\s+[^,;:]+[,;:]\\s*(.+)
-    if (!_hasAny(text, ['дастгоҳ', 'device', 'устройств'])) return null;
-    return const ToolCall('getDeviceInfo');
-  }
-}
-).firstMatch(text);
+      final marker = RegExp(r'(?:паём|сообщение|sms|смс)\s+(?:ба|на|to)\s+[^,;:]+[,;:]\s*(.+)$').firstMatch(text);
       message = marker?.group(1)?.trim() ?? '';
     }
     if (message.isEmpty) return null;
