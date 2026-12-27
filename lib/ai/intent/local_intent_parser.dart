@@ -11,7 +11,7 @@ class LocalIntentParser {
 
   /// Фақат фармонҳои равшанро ба ToolCall табдил медиҳад.
   static final RegExp _verb = RegExp(
-    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|set|change|switch|make|show|open|tell|check|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь)',
+    r'(кун|гузор|иваз|кушо|нишон|деҳ|бигӯ|санҷ|set|change|switch|make|show|open|tell|check|навис|нависед|пиши|напиши|отправь|поставь|измени|сделай|переключи|открой|покажи|скажи|проверь)',
     caseSensitive: false,
   );
 
@@ -47,6 +47,8 @@ class LocalIntentParser {
         _battery(text) ??
         _network(text) ??
         _settingsScreen(text) ??
+        _openApp(text) ??
+        _composeSms(text) ??
         _deviceInfo(text);
   }
 
@@ -149,6 +151,45 @@ class LocalIntentParser {
       return const ToolCall('openSystemSettings');
     }
     return null;
+  }
+
+  ToolCall? _openApp(String text) {
+    if (!_hasAny(text, ['кушо', 'кушод', 'open', 'открой', 'запусти', 'даро'])) return null;
+    const apps = {
+      'whatsapp': ['whatsapp', 'вацап', 'ватсап'],
+      'telegram': ['telegram', 'телеграм'],
+      'instagram': ['instagram', 'инстаграм'],
+      'chrome': ['chrome', 'браузер', 'гугл хром'],
+      'youtube': ['youtube', 'ютуб'],
+      'gmail': ['gmail', 'почта', 'почтаи электронӣ'],
+      'settings': ['settings', 'настройки', 'танзимоти телефон'],
+    };
+    for (final entry in apps.entries) {
+      if (_hasAny(text, entry.value)) {
+        return ToolCall('openApp', {'app': entry.key});
+      }
+    }
+    return null;
+  }
+
+  ToolCall? _composeSms(String text) {
+    if (!_hasAny(text, ['sms', 'смс', 'паём', 'сообщени', 'message'])) return null;
+    if (!_hasAny(text, ['навис', 'нависед', 'пиши', 'напиши', 'созда', 'compose', 'draft'])) return null;
+    final match = RegExp(r'\\+?[0-9][0-9() -]{5,}[0-9]').firstMatch(text);
+    final phone = match?.group(0)?.replaceAll(RegExp(r'[^+0-9]'), '') ?? '';
+    final separator = text.indexOf(':');
+    var message = separator >= 0 ? text.substring(separator + 1).trim() : '';
+    if (message.isEmpty) {
+      final marker = RegExp(r'(?:паём|сообщение|sms|смс)\\s+(?:ба|на|to)\\s+[^,;:]+[,;:]\\s*(.+)
+    if (!_hasAny(text, ['дастгоҳ', 'device', 'устройств'])) return null;
+    return const ToolCall('getDeviceInfo');
+  }
+}
+).firstMatch(text);
+      message = marker?.group(1)?.trim() ?? '';
+    }
+    if (message.isEmpty) return null;
+    return ToolCall('composeSms', {'phone': phone, 'message': message});
   }
 
   ToolCall? _deviceInfo(String text) {
