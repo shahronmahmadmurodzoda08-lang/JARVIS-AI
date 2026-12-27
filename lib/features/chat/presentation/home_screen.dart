@@ -69,10 +69,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _speakReply(String text) async {
     final settings = ref.read(settingsProvider);
-    await _tts.setSpeechRate(settings.speechSpeed);
-    await _tts.setPitch(settings.voice == VoiceType.male ? 0.85 : 1.1);
-    await _tts.setLanguage(_localeFor(settings.language));
-    await _tts.speak(text);
+    try {
+      await _tts.setSpeechRate(settings.speechSpeed);
+      await _tts.setPitch(settings.voice == VoiceType.male ? 0.85 : 1.1);
+      try {
+        await _tts.setLanguage(_localeFor(settings.language));
+      } catch (_) {
+        await _tts.setLanguage('en-US');
+      }
+      await _tts.speak(text);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Синтези овоз дар ин забон дастрас нест.')),
+        );
+      }
+    }
   }
 
   @override
@@ -163,6 +175,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _textController.selection = TextSelection.collapsed(
             offset: _textController.text.length,
           );
+          if (result.finalResult) {
+            final recognized = result.recognizedWords.trim();
+            setState(() => _isListening = false);
+            if (recognized.isNotEmpty) {
+              Future<void>.delayed(const Duration(milliseconds: 200), () async {
+                if (!mounted) return;
+                await _send();
+              });
+            }
+          }
         },
       );
 
